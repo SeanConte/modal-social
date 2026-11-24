@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modal and social variance</title>
+<meta name="description" content="Run the modal-social variance models live. Slide through problem difficulty, share or trade the same evidence, and move between a grid of settings, the sorted runs for one setting, and a single run agent by agent.">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f5f7; --surface: #ffffff; --ink: #1c2230; --ink-2: #545c6b; --ink-3: #7b8290;
+    --rule: #dde1e7; --soft: #eceef2; --tint: #eef3fb; --sv: #2a78d6; --mv: #eb6834; --focus: #2a78d6; --warn: #a3400f;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.45; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+  button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+  button:hover { border-color: var(--ink-3); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* masthead and model tabs */
+  .mast { background: var(--surface); border-bottom: 1px solid var(--rule); }
+  .mast .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: end; padding-top: 22px; }
+  h1 { font-family: var(--serif); font-weight: 600; font-size: 1.9rem; letter-spacing: -0.01em; margin: 0 0 4px; }
+  .lede { font-family: var(--serif); color: var(--ink-2); margin: 0 0 16px; max-width: 64ch; }
+  .tabs { display: flex; gap: 4px; align-self: end; }
+  .tab { border: 0; border-radius: 10px 10px 0 0; background: transparent; padding: 10px 18px 12px; text-align: left; border-bottom: 3px solid transparent; }
+  .tab b { display: block; font-size: 1rem; }
+  .tab span { display: block; font-size: 0.8rem; color: var(--ink-3); }
+  .tab:hover { background: var(--soft); }
+  .tab[aria-selected=true] { background: var(--bg); border-bottom-color: var(--ink); }
+
+  /* experiment strip */
+  .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 14px 0 6px; }
+  .field { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--ink-2); }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .seg button { border: 0; border-radius: 0; padding: 6px 11px; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+  .seg button + button { border-left: 1px solid var(--rule); }
+  .seg button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  .seg.strong { border-color: var(--ink); }
+  .seg.strong button + button { border-left-color: var(--ink); }
+  .seed { width: 118px; font: inherit; font-size: 0.88rem; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 7px; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; gap: 4px; }
+  .chips button { padding: 5px 9px; font-size: 0.82rem; }
+  .chips button[aria-pressed=true] { border-color: var(--ink); background: var(--tint); }
+  .status { font-size: 0.8rem; color: var(--ink-3); min-width: 120px; }
+  .bar { height: 2px; background: transparent; margin-top: 4px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 120ms linear; }
+
+  /* workspace */
+  .levels { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 0 10px; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px 28px; align-items: end; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 16px 10px; margin-bottom: 14px; }
+  .controls.griddet { grid-template-columns: auto 1fr; align-items: center; }
+  .sl .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.82rem; color: var(--ink-2); }
+  .sl .top b { color: var(--ink); font-size: 0.98rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sl input[type=range] { width: 100%; accent-color: var(--ink); margin: 6px 0 2px; }
+  .sl .ends { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--ink-3); }
+  .readout { font-family: var(--serif); font-size: 1.15rem; padding-bottom: 14px; white-space: nowrap; }
+  .readout small { display: block; font-family: var(--sans); font-size: 0.72rem; color: var(--ink-3); text-align: right; }
+  .hint { font-size: 0.8rem; color: var(--ink-3); }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 16px; align-items: start; }
+  .main.full { grid-template-columns: minmax(0, 1fr); }
+  .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 14px; position: relative; }
+  .figure { overflow: hidden; }
+  .figure svg { display: block; width: 100%; height: auto; }
+  .figure .ghost { position: absolute; pointer-events: none; z-index: 1; }
+  .figure .ghost svg { width: 100%; height: 100%; }
+  .opts { display: flex; flex-wrap: wrap; gap: 4px; }
+  .opts button { padding: 4px 9px; font-size: 0.8rem; border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .opts button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .hoverpick { margin-top: 12px; font-size: 0.78rem; color: var(--ink-2); }
+  .hoverpick span { display: block; margin-bottom: 4px; }
+  .hoverpick .seg button { font-size: 0.78rem; padding: 4px 9px; }
+  .figure.lvl-grid [data-cell] { cursor: pointer; }
+  .figure.lvl-grid [data-cell]:hover { stroke: var(--ink); stroke-width: 1.2; }
+  .figure.lvl-sorted svg { cursor: crosshair; }
+  .tip { position: absolute; z-index: 5; pointer-events: none; background: var(--ink); color: #fff; font-size: 0.78rem; padding: 5px 8px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -130%); opacity: 0; }
+  .side { display: grid; gap: 12px; }
+  .side h3 { font-family: var(--serif); font-size: 1.02rem; font-weight: 600; margin: 0 0 8px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+  .tile b { display: block; font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile.wide { grid-column: 1 / -1; }
+  .tile span { font-size: 0.75rem; color: var(--ink-2); }
+  .kpick { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 10px; }
+  .kpick button { width: 30px; padding: 3px 0; font-size: 0.78rem; border-radius: 5px; border-width: 2px; font-variant-numeric: tabular-nums; }
+  .kpick button[aria-pressed=true] { border-color: var(--ink); font-weight: 600; }
+  .mini h4 { font-size: 0.8rem; font-weight: 600; color: var(--ink-3); margin: 0 0 2px; }
+  .mini.cur h4 { color: var(--ink); }
+  .mini svg { display: block; width: 100%; height: auto; }
+  .key { display: flex; gap: 14px; font-size: 0.76rem; color: var(--ink-2); margin-bottom: 6px; }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .stepper { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.85rem; color: var(--ink-2); }
+  .stepper input { width: 84px; font: inherit; padding: 5px 7px; border: 1px solid var(--rule); border-radius: 7px; }
+  .note { font-size: 0.84rem; color: var(--ink-2); margin: 8px 0 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0 0; font-size: 0.8rem; color: var(--ink-3); }
+  .actions button { font-size: 0.8rem; padding: 4px 9px; }
+  details.numbers, details.about { margin-top: 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 14px; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+  details.about p { font-family: var(--serif); font-size: 0.98rem; max-width: 84ch; }
+  .tablewrap { overflow: auto; max-height: 440px; margin-top: 8px; }
+  table { border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; width: 100%; }
+  th, td { padding: 4px 7px; text-align: right; border-bottom: 1px solid var(--soft); white-space: nowrap; }
+  th { color: var(--ink-2); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+  td:first-child, th:first-child { text-align: left; }
+  tr.hl td { background: var(--tint); }
+  tr[data-cell] { cursor: pointer; }
+  .loading { padding: 120px 20px; text-align: center; color: var(--ink-2); font-family: var(--serif); font-size: 1.05rem; }
+  footer { height: 40px; }
+  @media (max-width: 1040px) {
+    .main { grid-template-columns: minmax(0, 1fr); }
+    .mast .wrap { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .controls { grid-template-columns: 1fr; }
+    .readout { padding-bottom: 0; }
+    .tab { padding: 8px 10px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="mast">
+  <div class="wrap">
+    <div>
+      <h1>Modal and social variance</h1>
+      <p class="lede">The models from &ldquo;Shifting between Modal &amp; Social Variance,&rdquo; run live. Each run draws one body of evidence that every connection level, both ways of distributing evidence, and every difficulty share.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Model">
+      <button class="tab" role="tab" data-model="1" aria-selected="true"><b>Model 1</b><span>Beat a known success rate</span></button>
+      <button class="tab" role="tab" data-model="2" aria-selected="false"><b>Model 2</b><span>Find the best of many</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="strip" aria-label="Experiment">
+    <div class="field">Agents <div class="seg" id="segN"></div></div>
+    <div class="field">Runs <div class="seg" id="segRuns"></div></div>
+    <div class="field"><label for="seed">Seed</label> <input class="seed" id="seed" type="number" min="0" max="4294967295" step="1"> <button type="button" id="newSeed">New seed</button></div>
+    <div class="field">Paper figures <div class="chips" id="chips"></div></div>
+    <div class="status"><span id="status"></span><div class="bar"><i id="barFill"></i></div></div>
+  </div>
+
+  <div class="levels">
+    <div class="seg strong" id="segLevel" role="group" aria-label="Level">
+      <button type="button" data-level="grid">Grid</button>
+      <button type="button" data-level="sorted">Sorted runs</button>
+      <button type="button" data-level="run">One run</button>
+    </div>
+    <div class="seg strong" id="segMech" role="group" aria-label="How agents connect">
+      <button type="button" data-mech="share">Share evidence</button>
+      <button type="button" data-mech="trade">Trade evidence</button>
+    </div>
+  </div>
+
+  <div class="controls" id="sliders">
+    <div class="sl"><div class="top"><label for="rowSl" id="rowName"></label><b id="rowVal"></b></div><input type="range" id="rowSl" min="0" step="1"><div class="ends"><span id="rowLo"></span><span id="rowHi"></span></div></div>
+    <div class="sl"><div class="top"><label for="colSl" id="colName"></label><b id="colVal"></b></div><input type="range" id="colSl" min="0" step="1"><div class="ends"><span id="colLo"></span><span id="colHi"></span></div></div>
+    <div class="readout" id="readout"></div>
+  </div>
+  <div class="controls griddet" id="griddet" hidden>
+    <div class="field">Detail <div class="seg" id="segDetail">
+      <button type="button" data-detail="paper">4 &times; 4</button><button type="button" data-detail="medium">7 &times; 7</button><button type="button" data-detail="fine">13 &times; 13</button>
+    </div></div>
+    <div class="hint">Every subfigure is part of the same experiment. Click one to open its sorted runs.</div>
+  </div>
+
+  <div class="main" id="main">
+    <div>
+      <div class="panel figure" id="figure"><div class="loading">Running the experiment&hellip;</div></div>
+      <div class="actions" id="actions"></div>
+    </div>
+    <aside class="side" id="side"></aside>
+  </div>
+
+  <details class="numbers" id="numbers"><summary>Numbers</summary><div class="tablewrap" id="tables"></div></details>
+
+  <details class="about">
+    <summary>How the experiments work</summary>
+    <p>Each run draws one pool of trials and spreads it evenly over agents on a ring, one block per agent. At level <i>k</i>, an agent that shares observes the block assigned to it and those assigned to its <i>k</i> nearest neighbors on each side, until at the largest <i>k</i> everyone observes everything. An agent that trades observes the same number of trials at every <i>k</i>: an equal slice from the start of each block in its neighborhood, so neighbors&rsquo; samples overlap without growing.</p>
+    <p>Each run draws its trials once, and the experiment computes a fixed, fine grid of settings from them: 25 distances above 0.5 by 13 amounts of evidence in Model 1, and 13 numbers of variables by 13 spreads in Model 2. Smaller amounts of evidence use the first trials of each block, different success rates read the same trials (a trial succeeds when its random draw falls below the rate), and fewer variables means the first variables of the same set. Sliding between settings therefore changes only how the same evidence is read.</p>
+    <p>In Model 1 an agent is data-lucky when strictly more than half of its trials succeed. In Model 2 the success rates are 0.5 + &sigma;<i>Z</i>, with one normal draw <i>Z</i> per variable, and an agent is data-lucky when the best variable has the strictly highest success count in its sample. Social variance is the average variance of judgments within a run; modal variance is the variance, across runs, of the proportion of data-lucky agents. Binomial draws are exact, and every run can be replayed from the seed.</p>
+  </details>
+  <footer></footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script id="engine">/* Modal-social variance engine (v2).
+ *
+ * An experiment is a seed, a community (N agents), a number of runs, and a grid of
+ * settings (Model 1: values of eps by values of t; Model 2: values of n by values of sigma).
+ * Each run draws ONE body of evidence, and every level of connectivity k, both ways of
+ * distributing evidence (sharing and trading), and every cell of the grid use it:
+ *   - each agent's block is a sequence of trials; a smaller t uses the first trials of
+ *     each block (generate the largest, lop off the end);
+ *   - different success rates use the same trials (a trial succeeds when its uniform
+ *     draw falls below the rate), so rows of the grid differ only in the rate;
+ *   - Model 2 rows use the first n variables of the same set;
+ *   - trading gives each agent equal slices from the start of the blocks in its
+ *     neighbourhood, so it redistributes the same trials that sharing does.
+ * Every block has its own random stream, hash(seed, run, block), so any run can be
+ * replayed on its own. Small blocks are simulated trial by trial; large blocks use exact
+ * binomial increments (and exact binomial thinning across success rates), which have the
+ * same joint distribution as the trial-by-trial process.
+ */
+const MSV = (() => {
+  "use strict";
+
+  // ---------------------------------------------------------------- random numbers
+  function hash2(a, b) {
+    let h = Math.imul((a >>> 0) ^ 0x5bd1e995, 0x9e3779b1) ^ Math.imul((b >>> 0) + 0x6a09e667, 0x85ebca77);
+    h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+    return h >>> 0;
+  }
+  const hash3 = (a, b, c) => hash2(hash2(a, b), c);
+  function makeRng(seed) {
+    let x = seed >>> 0;
+    const sm = () => { x = (x + 0x9e3779b9) | 0; let z = x; z = Math.imul(z ^ (z >>> 16), 0x21f0aaad); z = Math.imul(z ^ (z >>> 15), 0x735a2d97); return (z ^ (z >>> 15)) >>> 0; };
+    let a = sm(), b = sm(), c = sm(), d = sm();
+    const next = () => {           // sfc32
+      const t = (((a + b) | 0) + d) | 0; d = (d + 1) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11); c = (c + t) | 0; return t >>> 0;
+    };
+    for (let i = 0; i < 12; i++) next();
+    return () => ((next() >>> 5) * 67108864 + (next() >>> 6)) / 9007199254740992;
+  }
+  function normal(rnd) {
+    let u, v, s;
+    do { u = 2 * rnd() - 1; v = 2 * rnd() - 1; s = u * u + v * v; } while (s >= 1 || s === 0);
+    return u * Math.sqrt(-2 * Math.log(s) / s);
+  }
+  const LN_SQRT_2PI = 0.9189385332046728;
+  function lgamma(x) {
+    let shift = 0;
+    while (x < 10) { shift += Math.log(x); x += 1; }
+    const x2 = x * x;
+    return (x - 0.5) * Math.log(x) - x + LN_SQRT_2PI + (1 / 12 - (1 / 360 - (1 / 1260 - 1 / (1680 * x2)) / x2) / x2) / x - shift;
+  }
+  function binomial(rnd, n, p) {
+    if (n <= 0 || p <= 0) return 0;
+    if (p >= 1) return n;
+    if (p > 0.5) return n - binomial(rnd, n, 1 - p);
+    if (n * p < 10) {                        // inversion
+      const q = 1 - p, s = p / q, a = (n + 1) * s;
+      let r = Math.pow(q, n), u = rnd(), x = 0;
+      while (u > r) { u -= r; x++; if (x > n) { u = rnd(); x = 0; r = Math.pow(q, n); continue; } r *= a / x - s; }
+      return x;
+    }
+    const spq = Math.sqrt(n * p * (1 - p)), b = 1.15 + 2.53 * spq, a = -0.0873 + 0.0248 * b + 0.01 * p;
+    const c = n * p + 0.5, vr = 0.92 - 4.2 / b, alpha = (2.83 + 5.1 / b) * spq, lpq = Math.log(p / (1 - p));
+    const m = Math.floor((n + 1) * p), h = lgamma(m + 1) + lgamma(n - m + 1);
+    for (;;) {                               // BTRS (Hormann 1993)
+      const u = rnd() - 0.5; let v = rnd();
+      const us = 0.5 - Math.abs(u), k = Math.floor((2 * a / us + b) * u + c);
+      if (k < 0 || k > n) continue;
+      if (us >= 0.07 && v <= vr) return k;
+      v = Math.log(v * alpha / (a / (us * us) + b));
+      if (v <= h - lgamma(k + 1) - lgamma(n - k + 1) + (k - m) * lpq) return k;
+    }
+  }
+
+  // ---------------------------------------------------------------- experiments
+  const TRIAL_MAX = 256;
+  let UBUF = new Float64Array(TRIAL_MAX), BAND = new Float64Array(32);                     // blocks up to this size are simulated trial by trial
+  const DEFAULTS = { model: 1, N: 24, runs: 1000, seed: 1, tv: 240 };
+  const AXES = { 1: ["eps", "t"], 2: ["n", "sigma"] };
+  // Every experiment computes the same fine grid of settings, so a setting's runs never depend on
+  // which part of the grid is on screen. The paper's 4 x 4 grids are every 8th value of the 25-value
+  // axis and every 4th value of the 13-value axis.
+  const CANON = {
+    1: N => ({ eps: Array.from({ length: 25 }, (_, i) => +(5e-4 * Math.pow(2, -i / 8)).toPrecision(4)),
+               t: Array.from({ length: 13 }, (_, j) => Math.max(1, Math.round(240000 * Math.pow(10, j / 4) / N)) * N) }),
+    2: () => ({ n: [2, 3, 4, 6, 8, 11, 16, 23, 32, 45, 64, 91, 128],
+               sigma: Array.from({ length: 13 }, (_, i) => +(0.01 * Math.pow(2, i / 4)).toPrecision(4)) })
+  };
+  // Which rows and columns of the canonical grid to show, by level of detail.
+  const DETAIL = {
+    1: { paper: [[0, 8, 16, 24], [0, 4, 8, 12]], medium: [[0, 4, 8, 12, 16, 20, 24], [0, 2, 4, 6, 8, 10, 12]], fine: [[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]] },
+    2: { paper: [[0, 4, 8, 12], [0, 4, 8, 12]], medium: [[0, 2, 4, 6, 8, 10, 12], [0, 2, 4, 6, 8, 10, 12]], fine: [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]] }
+  };
+  // Fills in the canonical axes unless the experiment names its own (as Figure 1's does).
+  function resolve(spec) {
+    if (spec.canonical !== undefined) return spec;   // already resolved
+    const s = { ...DEFAULTS, ...spec }, [rk, ck] = AXES[s.model];
+    if (!Array.isArray(spec[rk]) || !Array.isArray(spec[ck])) { const c = CANON[s.model](s.N); s[rk] = c[rk]; s[ck] = c[ck]; s.canonical = true; }
+    else s.canonical = false;
+    return s;
+  }
+  function detailIdx(spec, level) {
+    const s = resolve(spec), [rk, ck] = AXES[s.model];
+    if (!s.canonical) return [s[rk].map((_, i) => i), s[ck].map((_, i) => i)];
+    return DETAIL[s.model][level] || DETAIL[s.model].paper;
+  }
+  const kMax = N => Math.ceil((N - 1) / 2);
+  const kList = N => Array.from({ length: kMax(N) + 1 }, (_, k) => k);
+  const MECHS = ["share", "trade"];
+
+  function validate(spec) {
+    const s = resolve(spec), e = [], list = (key, ok, msg) => {
+      const v = s[key];
+      if (!Array.isArray(v) || v.length < 1 || v.length > 40) e.push(`Give between 1 and 40 values for ${PARAMS[key].name.toLowerCase()}.`);
+      else if (v.some(x => !ok(x))) e.push(msg);
+      else if (new Set(v).size !== v.length) e.push(`Values for ${PARAMS[key].name.toLowerCase()} must differ.`);
+    };
+    if (!(Number.isInteger(s.N) && s.N >= 2 && s.N <= 200)) e.push("Agents must be a whole number from 2 to 200.");
+    if (!(Number.isInteger(s.runs) && s.runs >= 1 && s.runs <= 20000)) e.push("Runs must be a whole number from 1 to 20,000.");
+    if (!(Number.isInteger(s.seed) && s.seed >= 0 && s.seed <= 4294967295)) e.push("Seed must be a whole number from 0 to 4,294,967,295.");
+    if (s.model === 1) {
+      list("eps", x => x > -0.5 && x < 0.5, "Each distance above 0.5 must be between -0.5 and 0.5.");
+      list("t", x => Number.isInteger(x) && x > 0 && x % s.N === 0 && x <= 2e10, `Each total number of trials must be a positive multiple of the number of agents (${s.N}), at most 20 billion.`);
+    } else {
+      list("n", x => Number.isInteger(x) && x >= 2 && x <= 512, "Each number of variables must be a whole number from 2 to 512.");
+      list("sigma", x => x > 0 && x <= 2, "Each spread must be above 0 and at most 2.");
+      if (!(Number.isInteger(s.tv) && s.tv > 0 && s.tv % s.N === 0 && s.tv / s.N <= 1e8)) e.push(`Trials per variable must be a positive multiple of the number of agents (${s.N}).`);
+    }
+    return e;
+  }
+
+  // Trading geometry: at level k, block j contributes a slice of its first len[j] trials, and
+  // agent i sees `full` whole slices starting at block (i - k), then the first `part` trials of
+  // the next block. Every agent sees exactly b trials.
+  function tradeGeo(b, N, k) {
+    const w = Math.min(2 * k + 1, N), T = Math.round(N * b / w), len = new Float64Array(N);
+    for (let j = 0; j < N; j++) len[j] = Math.floor((j + 1) * T / N) - Math.floor(j * T / N);
+    const start = new Int32Array(N), full = new Int32Array(N), part = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      const a = ((i - k) % N + N) % N; let rem = b, f = 0, idx = a;
+      while (f < N && len[idx] <= rem) { rem -= len[idx]; f++; idx = (idx + 1) % N; }
+      if (f === N && rem > 0) throw new Error("trading window larger than the pool");
+      start[i] = a; full[i] = f; part[i] = rem;
+    }
+    const pj = Int32Array.from({ length: N }, (_, i) => (start[i] + full[i]) % N);
+    return { w, len, start, full, part, pj };
+  }
+
+  // Precomputes everything that does not depend on the random draws.
+  function prepare(spec0) {
+    const spec = resolve(spec0), N = spec.N, ks = kList(N), K = ks.length, [rk, ck] = AXES[spec.model];
+    const rows = spec[rk], cols = spec[ck];
+    // block sizes per column (Model 1 varies t by column; Model 2 has one block size)
+    const bOf = c => spec.model === 1 ? cols[c] / N : spec.tv / N;
+    const bSizes = spec.model === 1 ? cols.map((_, c) => bOf(c)) : [bOf(0)];
+    const geo = bSizes.map(b => ks.map(k => tradeGeo(b, N, k)));
+    // prefix lengths needed from each block, and where to find each one
+    const need = Array.from({ length: N }, () => new Set([0]));
+    bSizes.forEach((b, bi) => {
+      for (let j = 0; j < N; j++) need[j].add(b);
+      geo[bi].forEach(g => {
+        for (let j = 0; j < N; j++) need[j].add(g.len[j]);
+        for (let i = 0; i < N; i++) need[(g.start[i] + g.full[i]) % N].add(g.part[i]);
+      });
+    });
+    const sizes = need.map(s => Float64Array.from([...s].sort((x, y) => x - y)));
+    const pos = sizes.map(arr => { const m = new Map(); arr.forEach((v, i) => m.set(v, i)); return m; });
+    const bMax = Math.max(...bSizes);
+    const idx = { share: [], trade: [] };          // idx.share[bi][j], idx.trade[bi][k] = {chunk[j], part[i]}
+    bSizes.forEach((b, bi) => {
+      idx.share[bi] = Int32Array.from({ length: N }, (_, j) => pos[j].get(b));
+      idx.trade[bi] = geo[bi].map(g => ({
+        chunk: Int32Array.from({ length: N }, (_, j) => pos[j].get(g.len[j])),
+        part: Int32Array.from({ length: N }, (_, i) => pos[(g.start[i] + g.full[i]) % N].get(g.part[i]))
+      }));
+    });
+    let P = null, rowP = null;
+    if (spec.model === 1) {                         // distinct success rates, ascending, for thinning
+      P = [...new Set(rows.map(e => 0.5 + e))].sort((x, y) => x - y);
+      rowP = rows.map(e => P.indexOf(0.5 + e));
+    }
+    const nMax = spec.model === 2 ? Math.max(...rows) : 1, sigMax = spec.model === 2 ? Math.max(...cols) : 0;
+    const trial = bMax <= TRIAL_MAX;
+    return { spec, N, ks, K, rk, ck, rows, cols, bSizes, geo, sizes, idx, P, rowP, nMax, sigMax, trial, bMax };
+  }
+
+  // Prefix success counts of one block at every needed length, for each success rate in ps
+  // (ps ascending). out[pi * L + li] = successes among the first sizes[li] trials at rate ps[pi].
+  function blockCounts(rnd, sizes, ps, trial, out) {
+    const L = sizes.length, nP = ps.length;
+    if (trial) {
+      const nMaxT = sizes[L - 1];
+      if (UBUF.length < nMaxT) UBUF = new Float64Array(nMaxT);
+      const u = UBUF;
+      for (let t = 0; t < nMaxT; t++) u[t] = rnd();
+      for (let pi = 0; pi < nP; pi++) {
+        const p = ps[pi]; let c = 0, t = 0;
+        for (let li = 0; li < L; li++) { const end = sizes[li]; for (; t < end; t++) if (u[t] < p) c++; out[pi * L + li] = c; }
+      }
+      return;
+    }
+    const cum = new Float64Array(nP);
+    for (let pi = 0; pi < nP; pi++) out[pi * L] = 0;
+    for (let li = 1; li < L; li++) {
+      const len = sizes[li] - sizes[li - 1];
+      if (len <= 48) {                              // short stretch: simulate its trials directly
+        for (let t = 0; t < len; t++) { const u = rnd(); for (let pi = 0; pi < nP; pi++) if (u < ps[pi]) cum[pi]++; }
+        for (let pi = 0; pi < nP; pi++) out[pi * L + li] = cum[pi];
+        continue;
+      }
+      // Long stretch: successes at the lowest rate, then how many of the remaining trials fall
+      // between the lowest and highest rate, then exactly where each of those falls. This is the
+      // same joint distribution as drawing every trial's uniform.
+      const p0 = ps[0], c0 = binomial(rnd, len, p0);
+      cum[0] += c0;
+      if (nP > 1) {
+        const pTop = ps[nP - 1], T = binomial(rnd, len - c0, (pTop - p0) / (1 - p0)), band = BAND.length < nP ? (BAND = new Float64Array(nP)) : BAND;
+        band.fill(0, 0, nP);
+        for (let t = 0; t < T; t++) {
+          const v = p0 + rnd() * (pTop - p0); let pi = 1;
+          while (pi < nP - 1 && v >= ps[pi]) pi++;
+          band[pi]++;                               // below ps[pi], at or above ps[pi - 1]
+        }
+        for (let pi = 1; pi < nP; pi++) { let add = 0; for (let x = 1; x <= pi; x++) add += band[x]; cum[pi] += c0 + add; }
+      }
+      for (let pi = 0; pi < nP; pi++) out[pi * L + li] = cum[pi];
+    }
+  }
+
+  // Evaluates one run. Calls onPoint(mech, row, col, k, luckyCount) for every combination;
+  // if detail = {row, col}, also returns per-agent evidence at that point.
+  function evalRun(pre, r, onPoint, detail) {
+    const { spec, N, ks, K, rows, cols, bSizes, sizes, idx, geo } = pre, seed = spec.seed;
+    const cnt = new Float64Array(N), pref = new Float64Array(2 * N + 1);
+    const det = detail ? { share: [], trade: [] } : null;
+
+    // counts for one block-set under one success rate (stride access into S)
+    const shareCounts = (get, bi, k, out) => {
+      const w = Math.min(2 * k + 1, N), si = idx.share[bi];
+      for (let j = 0; j < N; j++) pref[j + 1] = pref[j] + get(j, si[j]);
+      const tot = pref[N];
+      for (let i = 0; i < N; i++) {
+        if (w === N) { out[i] = tot; continue; }
+        const lo = i - k, hi = i + k;            // inclusive, may wrap
+        let s;
+        if (lo < 0) s = pref[hi + 1] + (tot - pref[lo + N]);
+        else if (hi >= N) s = (tot - pref[lo]) + pref[hi - N + 1];
+        else s = pref[hi + 1] - pref[lo];
+        out[i] = s;
+      }
+      return w * bSizes[bi];
+    };
+    const tradeCounts = (get, bi, k, out) => {
+      const g = geo[bi][k], ix = idx.trade[bi][k];
+      for (let j = 0; j < 2 * N; j++) pref[j + 1] = pref[j] + get(j % N, ix.chunk[j % N]);
+      for (let i = 0; i < N; i++) {
+        const a = g.start[i], f = g.full[i];
+        out[i] = pref[a + f] - pref[a] + get((a + f) % N, ix.part[i]);
+      }
+      return bSizes[bi];
+    };
+
+    if (spec.model === 1) {
+      const { P, rowP } = pre, nP = P.length;
+      if (!pre.buf1) {
+        const L = Int32Array.from(sizes, x => x.length), off = new Int32Array(N + 1);
+        for (let j = 0; j < N; j++) off[j + 1] = off[j] + nP * L[j];
+        pre.buf1 = { L, off, S: new Float64Array(off[N]), tmp: new Float64Array(nP * Math.max(...L)), blk: new Float64Array(3 * N), pf: new Float64Array(2 * N + 1) };
+      }
+      const B = pre.buf1, Sf = B.S, Lr = B.L, off = B.off, blk = B.blk, pf = B.pf;
+      for (let j = 0; j < N; j++) {
+        blockCounts(makeRng(hash3(seed, r, 1 + j)), sizes[j], P, pre.trial, B.tmp);
+        Sf.set(B.tmp.subarray(0, nP * Lr[j]), off[j]);
+      }
+      for (let ri = 0; ri < rows.length; ri++) {
+        const pi = rowP[ri];
+        for (let ci = 0; ci < cols.length; ci++) {
+          const b = bSizes[ci], si = idx.share[ci], want = det && detail.row === ri && detail.col === ci;
+          let tot = 0;
+          for (let j = 0; j < N; j++) { const v = Sf[off[j] + pi * Lr[j] + si[j]]; blk[j] = v; blk[j + N] = v; blk[j + 2 * N] = v; tot += v; }
+          for (const k of ks) {                    // sharing
+            const w = Math.min(2 * k + 1, N), n = w * b; let lucky = 0;
+            if (w === N) { lucky = 2 * tot > n ? N : 0; if (want) det.share[k] = Array.from({ length: N }, () => ({ c: tot, n, lucky: 2 * tot > n })); }
+            else {
+              let sum = 0; for (let x = N - k; x <= N + k; x++) sum += blk[x];
+              const ag = want ? [] : null;
+              for (let i = 0; i < N; i++) { if (2 * sum > n) lucky++; if (ag) ag.push({ c: sum, n, lucky: 2 * sum > n }); sum += blk[N + i + k + 1] - blk[N + i - k]; }
+              if (ag) det.share[k] = ag;
+            }
+            onPoint("share", ri, ci, k, lucky);
+          }
+          for (const k of ks) {                    // trading
+            const g = geo[ci][k], ix = idx.trade[ci][k], ch = ix.chunk, pt = ix.part, gs = g.start, gf = g.full, gp = g.pj;
+            pf[0] = 0;
+            for (let j = 0; j < N; j++) pf[j + 1] = pf[j] + Sf[off[j] + pi * Lr[j] + ch[j]];
+            for (let j = N; j < 2 * N; j++) pf[j + 1] = pf[j] + (pf[j - N + 1] - pf[j - N]);
+            let lucky = 0; const ag = want ? [] : null;
+            for (let i = 0; i < N; i++) {
+              const a = gs[i], q = gp[i], c = pf[a + gf[i]] - pf[a] + Sf[off[q] + pi * Lr[q] + pt[i]];
+              if (2 * c > b) lucky++;
+              if (ag) ag.push({ c, n: b, lucky: 2 * c > b });
+            }
+            if (ag) det.trade[k] = ag;
+            onPoint("trade", ri, ci, k, lucky);
+          }
+        }
+      }
+      return det;
+    }
+
+    // Model 2: tight loops over flat typed arrays (this path does most of the work)
+    const { nMax, sigMax } = pre, nC = cols.length, Lmax = Math.max(...sizes.map(x => x.length));
+    if (!pre.buf2) pre.buf2 = { S: new Float64Array(nMax * N * nC * Lmax), cnt: new Float64Array(nMax * N), Z: new Float64Array(nMax),
+      best: new Int32Array(nMax + 1), pos: new Int32Array(nMax * nC), blk: new Float64Array(3 * N), pf: new Float64Array(2 * N + 1),
+      t1: new Float64Array(N), t1i: new Int32Array(N), t2: new Float64Array(N), lucky: new Int32Array(nMax + 1), isRow: new Uint8Array(nMax + 1) };
+    const B = pre.buf2, S2 = B.S, Z = B.Z, pf = B.pf, blk = B.blk;
+    if (!B.CK) { B.CK = Array.from({ length: 2 * K }, () => new Float64Array(nMax * N)); B.tmp = new Float64Array(nC * Lmax); }
+    rows.forEach(n => B.isRow[n] = 1);
+    const rz = makeRng(hash3(seed, r, 0));
+    for (let v = 0; v < nMax; v++) { let z; do { z = normal(rz); } while (Math.abs(sigMax * z) > 0.5); Z[v] = z; }
+    for (let v = 0, bb = 0; v < nMax; v++) { if (Z[v] > Z[bb]) bb = v; B.best[v + 1] = bb; }
+    const stride = nC * Lmax, ascCols = cols.map((_, c) => c).sort((x, y) => cols[x] - cols[y]);
+    for (let v = 0; v < nMax; v++) {
+      const order = Z[v] >= 0 ? ascCols : ascCols.slice().reverse();
+      const ps = order.map(c => 0.5 + cols[c] * Z[v]);
+      for (let q = 0; q < nC; q++) B.pos[v * nC + order[q]] = q;
+      for (let j = 0; j < N; j++) {
+        const Lj = sizes[j].length, tmp = B.tmp, o = (v * N + j) * stride;
+        blockCounts(makeRng(hash3(seed, r, 1 + v * N + j)), sizes[j], ps, pre.trial, tmp);
+        for (let q = 0; q < nC; q++) for (let li = 0; li < Lj; li++) S2[o + q * Lmax + li] = tmp[q * Lj + li];
+      }
+    }
+    const b = bSizes[0], si = idx.share[0];
+    for (let ci = 0; ci < nC; ci++) {
+      // counts for every variable, k and mechanism at this column
+      for (let v = 0; v < nMax; v++) {
+        const q = B.pos[v * nC + ci], off = v * N, vb = v * N * stride + q * Lmax;
+        let tot = 0;
+        for (let j = 0; j < N; j++) { const x = S2[vb + j * stride + si[j]]; blk[j] = x; blk[j + N] = x; blk[j + 2 * N] = x; tot += x; }
+        for (const k of ks) {
+          const CNs = B.CK[k], w = Math.min(2 * k + 1, N);
+          if (w === N) { for (let i = 0; i < N; i++) CNs[off + i] = tot; }
+          else {
+            let sum = 0; for (let x = N - k; x <= N + k; x++) sum += blk[x];
+            for (let i = 0; i < N; i++) { CNs[off + i] = sum; sum += blk[N + i + k + 1] - blk[N + i - k]; }
+          }
+          const CNt = B.CK[K + k], g = geo[0][k], ix = idx.trade[0][k], ch = ix.chunk, pt = ix.part;
+          pf[0] = 0;
+          for (let j = 0; j < N; j++) pf[j + 1] = pf[j] + S2[vb + j * stride + ch[j]];
+          for (let j = N; j < 2 * N; j++) pf[j + 1] = pf[j] + (pf[j - N + 1] - pf[j - N]);
+          const gs = g.start, gf = g.full, gp = g.pj;
+          for (let i = 0; i < N; i++) { const a0 = gs[i]; CNt[off + i] = pf[a0 + gf[i]] - pf[a0] + S2[vb + gp[i] * stride + pt[i]]; }
+        }
+      }
+      for (let m = 0; m < 2; m++) for (const k of ks) {
+        const mech = MECHS[m], CN = B.CK[m * K + k], n = m === 0 ? Math.min(2 * k + 1, N) * b : b;
+        B.t1.fill(-1); B.t2.fill(-1); B.t1i.fill(-1);
+        const t1 = B.t1, t2 = B.t2, t1i = B.t1i;
+        for (let v = 0; v < nMax; v++) {
+          const off = v * N;
+          for (let i = 0; i < N; i++) {
+            const c = CN[off + i];
+            if (c > t1[i]) { t2[i] = t1[i]; t1[i] = c; t1i[i] = v; } else if (c > t2[i]) t2[i] = c;
+          }
+          const nn = v + 1;
+          if (!B.isRow[nn]) continue;
+          const best = B.best[nn], bo = best * N; let L1 = 0;
+          for (let i = 0; i < N; i++) if (CN[bo + i] > (t1i[i] === best ? t2[i] : t1[i])) L1++;
+          B.lucky[nn] = L1;
+          if (det && ci === detail.col && rows[detail.row] === nn) {
+            det[mech][k] = Array.from({ length: N }, (_, i) => { const rival = t1i[i] === best ? t2[i] : t1[i]; return { c: CN[bo + i], rival, n, lucky: CN[bo + i] > rival }; });
+            (det.arms || (det.arms = { share: [], trade: [] }))[mech][k] = { n, counts: Float64Array.from(CN.subarray(0, nn * N)) };
+          }
+        }
+        rows.forEach((nn, ri) => onPoint(mech, ri, ci, k, B.lucky[nn]));
+      }
+    }
+    if (det) {
+      const nn = rows[detail.row];
+      det.rates = Array.from(Z.subarray(0, nn), z => 0.5 + cols[detail.col] * z);
+      det.best = B.best[nn];
+    }
+    return det;
+  }
+
+  function experiment(spec, progress) {
+    const pre = prepare(spec), R = spec.runs, nR = pre.rows.length, nC = pre.cols.length, K = pre.K;
+    const lucky = new Int16Array(2 * nR * nC * K * R);
+    const at = (m, ri, ci, k, r) => ((((m * nR + ri) * nC + ci) * K + k) * R + r);
+    for (let r = 1; r <= R; r++) {
+      evalRun(pre, r, (mech, ri, ci, k, L) => { lucky[at(mech === "share" ? 0 : 1, ri, ci, k, r - 1)] = L; });
+      if (progress && r % 25 === 0) progress(r / R);
+    }
+    return { spec: pre.spec, ks: pre.ks, nR, nC, lucky };
+  }
+  // Runs r0..r1 (1-based, inclusive), laid out like experiment() but over those runs only.
+  function experimentPart(spec, r0, r1, progress) {
+    const pre = prepare(spec), R = r1 - r0 + 1, nR = pre.rows.length, nC = pre.cols.length, K = pre.K;
+    const lucky = new Int16Array(2 * nR * nC * K * R);
+    for (let r = r0; r <= r1; r++) {
+      evalRun(pre, r, (mech, ri, ci, k, L) => { lucky[((((mech === "share" ? 0 : 1) * nR + ri) * nC + ci) * K + k) * R + (r - r0)] = L; });
+      if (progress && (r - r0 + 1) % 10 === 0) progress(r - r0 + 1);
+    }
+    return lucky;
+  }
+  // One point of an experiment: the run-by-run counts of data-lucky agents for each k.
+  function point(exp, mech, ri, ci) {
+    const R = exp.spec.runs, K = exp.ks.length, m = mech === "share" ? 0 : 1;
+    return exp.ks.map(k => exp.lucky.subarray(((((m * exp.nR + ri) * exp.nC + ci) * K + k) * R), ((((m * exp.nR + ri) * exp.nC + ci) * K + k) * R) + R));
+  }
+  function inspect(spec, r, ri, ci) {
+    const pre = prepare(spec), det = evalRun(pre, r, () => {}, { row: ri, col: ci });
+    const lucky = m => pre.ks.map(k => det[m][k].filter(a => a.lucky).length);
+    return { spec: pointSpec(spec, ri, ci), run: r, ks: pre.ks, row: ri, col: ci, share: det.share, trade: det.trade,
+             luckyShare: lucky("share"), luckyTrade: lucky("trade"), rates: det.rates, best: det.best, arms: det.arms };
+  }
+  const pointSpec = (spec0, ri, ci) => {
+    const spec = resolve(spec0), [rk, ck] = AXES[spec.model];
+    return { model: spec.model, N: spec.N, runs: spec.runs, seed: spec.seed, tv: spec.tv, [rk]: spec[rk][ri], [ck]: spec[ck][ci] };
+  };
+  function summarize(counts, N) {
+    const R = counts[0].length;
+    return counts.map((c, k) => {
+      let sumJ = 0, sv = 0, none = 0, all = 0;
+      for (const x of c) { const j = x / N; sumJ += j; sv += j * (1 - j); if (x === 0) none++; if (x === N) all++; }
+      const q = sumJ / R; let mv = 0; for (const x of c) mv += (x / N - q) ** 2;
+      const order = Int32Array.from({ length: R }, (_, i) => i).sort((a, b) => c[a] - c[b] || a - b);
+      return { k, q, SV: sv / R, MV: mv / R, Var: q * (1 - q), pNone: none / R, pAll: all / R, mean: q * N,
+               sorted: Int16Array.from(order, i => c[i]), order };
+    });
+  }
+
+  // ---------------------------------------------------------------- CSV
+  function specLines(spec0) {
+    const spec = resolve(spec0), keys = spec.model === 1 ? ["model", "N", "runs", "seed", "eps", "t"] : ["model", "N", "runs", "seed", "n", "sigma", "tv"];
+    return keys.map(k => `# ${k}=${Array.isArray(spec[k]) ? spec[k].join(" ") : spec[k]}`).join("\n");
+  }
+  function csvRuns(exp, mech, ri, ci) {
+    const ps = pointSpec(exp.spec, ri, ci), [rk, ck] = AXES[exp.spec.model], cts = point(exp, mech, ri, ci);
+    return specLines(exp.spec) + `\n# mechanism=${mech} ${rk}=${ps[rk]} ${ck}=${ps[ck]}\nrun,` + exp.ks.map(k => "k" + k).join(",") + "\n" +
+      Array.from({ length: exp.spec.runs }, (_, r) => (r + 1) + "," + exp.ks.map(k => cts[k][r]).join(",")).join("\n") + "\n";
+  }
+  function csvSummary(exp, mech) {
+    const [rk, ck] = AXES[exp.spec.model], rows = [];
+    exp.spec[rk].forEach((rv, ri) => exp.spec[ck].forEach((cv, ci) => summarize(point(exp, mech, ri, ci), exp.spec.N).forEach(s =>
+      rows.push([ri + 1, ci + 1, rv, cv, s.k, s.q, s.SV, s.MV, s.Var, s.pNone, s.pAll, s.mean].map(x => typeof x === "number" && !Number.isInteger(x) ? +x.toPrecision(8) : x).join(",")))));
+    return specLines(exp.spec) + `\n# mechanism=${mech}\nrow,col,${rk},${ck},k,q,SV,MV,Var,p_none,p_all,mean_lucky\n` + rows.join("\n") + "\n";
+  }
+  // ---------------------------------------------------------------- figures (SVG strings)
+  const VIR = ["#440154", "#482475", "#414487", "#355f8d", "#2a788e", "#21918c", "#22a884", "#44bf70", "#7ad151", "#bddf26", "#fde725"];
+  function viridis(x) {
+    const s = Math.max(0, Math.min(1, x)) * (VIR.length - 1), i = Math.min(Math.floor(s), VIR.length - 2), f = s - i;
+    const A = VIR[i], B = VIR[i + 1], ch = (h, o) => parseInt(h.slice(o, o + 2), 16);
+    return "#" + [1, 3, 5].map(o => Math.round(ch(A, o) + (ch(B, o) - ch(A, o)) * f).toString(16).padStart(2, "0")).join("");
+  }
+  const kColor = (k, km) => viridis(km === 0 ? 0 : 0.92 * k / km);
+  const C = { ink: "#1c2230", ink2: "#545c6b", ink3: "#7b8290", grid: "#e4e6ea", sv: "#2a78d6", mv: "#eb6834",
+              lucky: "#2a78d6", unlucky: "#eb6834", luckyT: "#d5e6fb", unluckyT: "#fbdccd" };
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const fmt = (x, d) => (+x).toFixed(d);
+  function txt(x, y, s, o = {}) {
+    const dy = o.base === "middle" ? "0.35em" : o.base === "hanging" ? "0.75em" : null;
+    const a = Object.entries({ x: fmt(x, 2), y: fmt(y, 2), dy, "font-size": o.size || 9, fill: o.fill || C.ink2,
+      "text-anchor": o.anchor || "start", "font-style": o.italic ? "italic" : null,
+      "font-weight": o.bold ? "bold" : null, transform: o.rot ? `rotate(${o.rot} ${fmt(x, 2)} ${fmt(y, 2)})` : null })
+      .filter(([, v]) => v !== null).map(([k, v]) => `${k}="${v}"`).join(" ");
+    return `<text ${a}>${o.raw ? s : esc(s)}</text>`;
+  }
+  const wrap = (W, H, font, body) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(W, 1)}pt" height="${fmt(H, 1)}pt" viewBox="0 0 ${fmt(W, 2)} ${fmt(H, 2)}" font-family="${font}">` +
+    `<rect width="100%" height="100%" fill="#fff"/>${body}</svg>`;
+  // math-ish label: italic single letters in tspans
+  const it = s => `<tspan font-style="italic">${s}</tspan>`;
+
+  function bowtiePanel(x0, y0, w, h, sum, N, o = {}) {
+    const R = sum[0].sorted.length, km = sum.length - 1, X = i => x0 + (i / Math.max(1, R - 1)) * w, Y = v => y0 + h - (v / N) * h;
+    let g = "";
+    const yt = o.yticks || niceTicks(N);
+    for (const v of yt) g += `<line x1="${fmt(x0, 2)}" x2="${fmt(x0 + w, 2)}" y1="${fmt(Y(v), 2)}" y2="${fmt(Y(v), 2)}" stroke="${C.grid}" stroke-width="0.5"/>`;
+    if (o.yLabels !== false) for (const v of yt) g += txt(x0 - 4, Y(v), v, { anchor: "end", base: "middle", size: o.tick || 7.5 });
+    const xt = o.xticks || [0, Math.round(R / 2), R];
+    g += `<line x1="${fmt(x0, 2)}" x2="${fmt(x0 + w, 2)}" y1="${fmt(y0 + h, 2)}" y2="${fmt(y0 + h, 2)}" stroke="${C.ink2}" stroke-width="0.6"/>`;
+    g += `<line x1="${fmt(x0, 2)}" x2="${fmt(x0, 2)}" y1="${fmt(y0, 2)}" y2="${fmt(y0 + h, 2)}" stroke="${C.ink2}" stroke-width="0.6"/>`;
+    xt.forEach((v, ti) => {
+      const xx = X(Math.min(Math.max(v - 1, 0), R - 1));
+      g += `<line x1="${fmt(xx, 2)}" x2="${fmt(xx, 2)}" y1="${fmt(y0 + h, 2)}" y2="${fmt(y0 + h + 2.5, 2)}" stroke="${C.ink2}" stroke-width="0.6"/>`;
+      const anchor = o.edge && ti === 0 ? "start" : o.edge && ti === xt.length - 1 ? "end" : "middle";
+      if (o.xLabels !== false) g += txt(xx, y0 + h + 4, o.edge ? String(v) : v.toLocaleString("en-US"), { anchor, base: "hanging", size: o.tick || 7.5 });
+    });
+    const order = [...sum.keys()].filter(k => k !== km).concat([km]);
+    const pick = ys => { if (!o.maxPts || ys.length <= o.maxPts) return ys; const m = o.maxPts, out = new Float64Array(m); for (let i = 0; i < m; i++) out[i] = ys[Math.round(i * (ys.length - 1) / (m - 1))]; return out; };
+    for (const k of order)
+      g += `<path d="${stepPath(pick(sum[k].sorted), x0, y0, w, h, N)}" fill="none" stroke="${kColor(k, km)}" stroke-width="${(o.lw || 0.9) * (k === km ? 1.6 : 1)}" stroke-linejoin="round" data-k="${k}"/>`;
+    return g;
+  }
+  function stepPath(ys, x0, y0, w, h, N) {
+    const R = ys.length, X = i => x0 + (i / Math.max(1, R - 1)) * w, Y = v => y0 + h - (v / N) * h;
+    let d = `M${fmt(X(0), 2)} ${fmt(Y(ys[0]), 2)}`;
+    for (let i = 1; i < R; i++) if (ys[i] !== ys[i - 1]) { const xm = (X(i - 1) + X(i)) / 2; d += `H${fmt(xm, 2)}V${fmt(Y(ys[i]), 2)}`; }
+    return d + `H${fmt(X(R - 1), 2)}`;
+  }
+  function niceTicks(N) { const step = N <= 12 ? (N <= 6 ? 1 : 2) : N <= 24 ? 6 : N <= 60 ? 10 : 20; const t = []; for (let v = 0; v <= N; v += step) t.push(v); if (t[t.length - 1] !== N) t.push(N); return t; }
+  function kLegend(x, y, h, km) {
+    let g = txt(x + 4, y - 5, it("k"), { raw: true, size: 9, fill: C.ink, anchor: "middle" });
+    const bh = h / (km + 1);
+    for (let k = 0; k <= km; k++) {
+      const yy = y + h - (k + 1) * bh;
+      g += `<rect x="${fmt(x, 2)}" y="${fmt(yy, 2)}" width="8" height="${fmt(bh + 0.2, 2)}" fill="${kColor(k, km)}" data-k="${k}"/>`;
+      if (km <= 14 || k % Math.ceil(km / 12) === 0 || k === km) g += txt(x + 11, yy + bh / 2, k, { base: "middle", size: 7 });
+    }
+    return g;
+  }
+  function svgBowtie(sum, spec, o = {}) {
+    const W = o.width || 453.6, H = o.height || 225, L = 42, B = 34, T = 10, Rm = 44, font = o.font || "serif";
+    const w = W - L - Rm, h = H - T - B;
+    let g = bowtiePanel(L, T, w, h, sum, spec.N, { xticks: [0, 250, 500, 750, 1000].filter(v => v <= spec.runs).concat(spec.runs % 250 ? [spec.runs] : []) });
+    g += txt(L + w / 2, H - 6, "Runs, ordered by number of data-lucky agents", { anchor: "middle", size: 9, fill: C.ink });
+    g += txt(12, T + h / 2, "Number of data-lucky agents", { anchor: "middle", rot: -90, size: 9, fill: C.ink });
+    g += kLegend(W - Rm + 14, T + 14, h - 14, sum.length - 1);
+    return wrap(W, H, font, g);
+  }
+  function svgGrid(cells, rows, cols, o = {}) {
+    // cells[i][j] = {sum, spec, note}
+    const W = o.width || 453.6, H = o.height || 430, L = 50, B = 34, T = 16, Rm = 40, gx = 9, gy = 14, font = o.font || "serif";
+    const cw = (W - L - Rm - gx * (cols.length - 1)) / cols.length, ch = (H - T - B - gy * (rows.length - 1)) / rows.length;
+    let g = "";
+    rows.forEach((rv, i) => cols.forEach((cv, j) => {
+      const c = cells[i][j], x0 = L + j * (cw + gx), y0 = T + i * (ch + gy), N = c.spec.N;
+      g += bowtiePanel(x0, y0, cw, ch, c.sum, N, { lw: 0.6, tick: 6, yticks: [0, N / 2, N].map(Math.round), yLabels: j === 0,
+        xticks: [0, Math.round(c.spec.runs / 2), c.spec.runs], xLabels: i === rows.length - 1 && !o.compact, edge: true, maxPts: o.maxPts });
+      const R = c.spec.runs, leftHigh = c.sum.some(r => r.sorted[Math.floor(0.3 * (R - 1))] > 0.55 * N);
+      if (o.compact) { /* too small for labels */ }
+      else if (leftHigh) {        // lines crowd the top left, so label the bottom right
+        g += txt(x0 + cw - 2, y0 + ch - (c.note ? 11 : 3), `(${i + 1},${j + 1})`, { anchor: "end", size: 6, fill: C.ink3 });
+        if (c.note) g += txt(x0 + cw - 2, y0 + ch - 3, c.note, { anchor: "end", size: 6, fill: C.ink3, raw: true });
+      } else {
+        g += txt(x0 + 3, y0 + 8, `(${i + 1},${j + 1})`, { size: 6, fill: C.ink3 });
+        if (c.note) g += txt(x0 + 3, y0 + 16, c.note, { size: 6, fill: C.ink3, raw: true });
+      }
+      g += `<rect x="${fmt(x0, 2)}" y="${fmt(y0, 2)}" width="${fmt(cw, 2)}" height="${fmt(ch, 2)}" fill="#fff" fill-opacity="0" data-cell="${i},${j}"/>`;
+      if (i === 0 && (!o.compact || j % 2 === 0)) g += txt(x0 + cw / 2, T - 5, o.colLabel(cv), { anchor: "middle", size: o.compact ? 6.5 : 7.5, fill: C.ink, raw: true });
+      if (j === 0 && (!o.compact || i % 2 === 0)) g += txt(L - 22, y0 + ch / 2, o.rowLabel(rv), { anchor: "middle", rot: -90, size: o.compact ? 6.5 : 7.5, fill: C.ink, raw: true });
+    }));
+    const right = L + cols.length * cw + (cols.length - 1) * gx;
+    g += txt((L + right) / 2, H - 5, o.colTitle, { anchor: "middle", size: 8.5, fill: C.ink, raw: true });
+    g += txt(9, T + (H - T - B) / 2, o.rowTitle, { anchor: "middle", rot: -90, size: 8.5, fill: C.ink, raw: true });
+    g += kLegend(right + 14, T + (H - T - B) * 0.25, (H - T - B) * 0.5, cells[0][0].sum.length - 1);
+    return wrap(W, H, font, g);
+  }
+  function barsPanel(x0, y0, w, h, sum, ymax, o = {}) {
+    let g = "";
+    const Y = v => y0 + h - (v / ymax) * h, n = sum.length, bw = w / n;
+    for (let v = 0; v <= ymax + 1e-9; v += o.ystep || 0.05) {
+      g += `<line x1="${fmt(x0, 2)}" x2="${fmt(x0 + w, 2)}" y1="${fmt(Y(v), 2)}" y2="${fmt(Y(v), 2)}" stroke="${C.grid}" stroke-width="0.5"/>`;
+      if (o.yLabels !== false) g += txt(x0 - 4, Y(v), v.toFixed(2), { anchor: "end", base: "middle", size: 7.5 });
+    }
+    for (const s of sum) {
+      const x = x0 + s.k * bw + bw * 0.12, ww = bw * 0.76;
+      g += `<rect x="${fmt(x, 2)}" y="${fmt(Y(s.SV), 2)}" width="${fmt(ww, 2)}" height="${fmt(Y(0) - Y(s.SV), 2)}" fill="${C.sv}" data-k="${s.k}"/>`;
+      const top = Y(s.SV + s.MV), gap = s.SV > 0 ? 0.8 : 0;
+      g += `<rect x="${fmt(x, 2)}" y="${fmt(top, 2)}" width="${fmt(ww, 2)}" height="${fmt(Math.max(0, Y(s.SV) - top - gap), 2)}" fill="${C.mv}" data-k="${s.k}"/>`;
+      if (n <= 16 || s.k % Math.ceil(n / 12) === 0) g += txt(x + ww / 2, y0 + h + 4, s.k, { anchor: "middle", base: "hanging", size: 7.5 });
+    }
+    g += `<line x1="${fmt(x0, 2)}" x2="${fmt(x0 + w, 2)}" y1="${fmt(y0 + h, 2)}" y2="${fmt(y0 + h, 2)}" stroke="${C.ink2}" stroke-width="0.6"/>`;
+    return g;
+  }
+  function svgBars(sum, o = {}) {
+    const W = o.width || 453.6, H = o.height || 190, L = 42, T = 12, B = 30, Rm = o.key === false ? 8 : 70, font = o.font || "serif";
+    const top = o.ymax !== undefined ? o.ymax : Math.max(...sum.map(s => s.Var)), ymax = Math.max(0.05, Math.ceil(top / 0.05 - 1e-9) * 0.05);
+    let g = barsPanel(L, T, W - L - Rm, H - T - B, sum, ymax);
+    g += txt(L + (W - L - Rm) / 2, H - 4, it("k"), { anchor: "middle", raw: true, size: 9, fill: C.ink });
+    g += txt(12, T + (H - T - B) / 2, "Variance of judgments", { anchor: "middle", rot: -90, size: 9, fill: C.ink });
+    if (o.key !== false) g += barKey(W - Rm + 12, T + 10);
+    return wrap(W, H, font, g);
+  }
+  function barKey(x, y) {
+    return `<rect x="${x}" y="${y}" width="9" height="9" fill="${C.mv}"/>` + txt(x + 13, y + 4.5, `${it("MV")}(${it("J")})`, { raw: true, base: "middle", size: 8 }) +
+      `<rect x="${x}" y="${y + 16}" width="9" height="9" fill="${C.sv}"/>` + txt(x + 13, y + 20.5, `${it("SV")}(${it("J")})`, { raw: true, base: "middle", size: 8 }) +
+      txt(x, y + 40, "Bar height", { size: 7 }) + txt(x, y + 49, `= Var(${it("J")})`, { size: 7, raw: true });
+  }
+  // Sorted runs for one mechanism, with both decompositions beneath (the paper's Figure 6 for trading).
+  function svgComposite(sumMain, sumShare, sumTrade, spec, mech, o = {}) {
+    const W = o.width || 453.6, H = o.height || 330, font = o.font || "serif", L = 40;
+    const w = W - L - 44, h1 = 140, T = 16, b = spec.model === 1 ? spec.t / spec.N : spec.tv / spec.N;
+    const per = spec.model === 1 ? `${b.toLocaleString("en-US")} trials` : `${b.toLocaleString("en-US")} trials of each variable`;
+    const head = mech === "trade" ? `(a) Trading: every agent sees ${per} at every ${it("k")}` : `(a) Sharing: every agent adds its neighbors&#8217; trials`;
+    let g = txt(L - 30, T - 6, head, { raw: true, size: 8.5, fill: C.ink });
+    g += bowtiePanel(L, T, w, h1, sumMain, spec.N, { xticks: [0, 250, 500, 750, 1000].filter(v => v <= spec.runs) });
+    g += txt(L + w / 2, T + h1 + 24, "Runs, ordered by number of data-lucky agents", { anchor: "middle", size: 8.5, fill: C.ink });
+    g += txt(12, T + h1 / 2, "Data-lucky agents", { anchor: "middle", rot: -90, size: 8.5, fill: C.ink });
+    g += kLegend(W - 30, T + 12, h1 - 12, sumMain.length - 1);
+    const y2 = T + h1 + 52, h2 = H - y2 - 22, pw = (w - 70) / 2;
+    const top = Math.max(...sumShare.map(s => s.Var), ...sumTrade.map(s => s.Var)), ymax = Math.max(0.05, Math.ceil(top / 0.05 - 1e-9) * 0.05);
+    g += txt(L - 30, y2 - 8, "(b) Sharing", { size: 8.5, fill: C.ink }) + barsPanel(L, y2, pw, h2, sumShare, ymax);
+    g += txt(L + pw + 20, y2 - 8, "(c) Trading", { size: 8.5, fill: C.ink }) + barsPanel(L + pw + 20, y2, pw, h2, sumTrade, ymax, { yLabels: false });
+    g += txt(L + pw / 2, H - 4, it("k"), { raw: true, anchor: "middle", size: 9, fill: C.ink }) + txt(L + pw * 1.5 + 20, H - 4, it("k"), { raw: true, anchor: "middle", size: 9, fill: C.ink });
+    g += txt(12, y2 + h2 / 2, "Variance of judgments", { anchor: "middle", rot: -90, size: 8.5, fill: C.ink });
+    g += barKey(L + 2 * pw + 36, y2 + 6);
+    return wrap(W, H, font, g);
+  }
+  // One run, agent by agent, with the network for each k above its column.
+  function svgRun(ins0, mech, o = {}) {
+    const ins = { ...ins0, agents: ins0[mech || "share"] };
+    const s = ins.spec, N = s.N, ks = ins.ks, km = ks[ks.length - 1], font = o.font || "serif";
+    const W = o.width || 453.6, left = 58, colw = (W - left) / ks.length, rowh = Math.max(11, Math.min(20, 220 / N));
+    // o.cells: "auto" (fraction and rate when they fit, successes alone otherwise), or "c" successes,
+    // "f" fraction, "r" success rate, "cr" successes and rate, "fr" fraction and rate.
+    const mode = o.cells || "auto", compactAuto = colw < 60, showOf = mode === "auto" ? compactAuto : !mode.includes("f");
+    const netR = Math.min(colw * 0.36, 30), top = 2 * netR + 30 + (showOf ? 9 : 0), H = top + rowh * (N + 1) + 34;
+    const one = (c, n) => { const cs = c.toLocaleString("en-US"), r = (c / n).toFixed(3), f = `${cs}/${n.toLocaleString("en-US")}`;
+      return mode === "c" ? cs : mode === "f" ? f : mode === "r" ? r : mode === "cr" ? `${cs} (${r})` : `${f} (${r})`; };
+    let g = txt(4, 6 + netR + 6, "Network", { size: 8, fill: C.ink2, base: "middle" });
+    ks.forEach((k, c) => {
+      const cx = left + colw * (c + 0.5), cy = 6 + netR, ag = ins.agents[k];
+      const P = i => [cx + netR * Math.cos(Math.PI / 2 - 2 * Math.PI * i / N), cy - netR * Math.sin(Math.PI / 2 - 2 * Math.PI * i / N)];
+      for (let i = 0; i < N; i++) for (let d = 1; d <= Math.min(k, Math.floor(N / 2)); d++) {
+        const j = (i + d) % N; if (d === N / 2 && i >= N / 2) continue;
+        const [x1, y1] = P(i), [x2, y2] = P(j);
+        g += `<line x1="${fmt(x1, 2)}" y1="${fmt(y1, 2)}" x2="${fmt(x2, 2)}" y2="${fmt(y2, 2)}" stroke="${kColor(k, km)}" stroke-width="0.4" stroke-opacity="0.85"/>`;
+      }
+      for (let i = 0; i < N; i++) { const [x, y] = P(i); g += `<circle cx="${fmt(x, 2)}" cy="${fmt(y, 2)}" r="${N > 16 ? 1.6 : 2.4}" fill="${ag[i].lucky ? C.lucky : C.unlucky}" stroke="#fff" stroke-width="0.4"/>`; }
+      const hy = top - 20 - (showOf ? 8 : 0);        // the k label sits above the "of n" line when there is one
+      g += `<rect x="${fmt(left + colw * c + 2, 2)}" y="${fmt(hy, 2)}" width="${fmt(colw - 4, 2)}" height="15" fill="${kColor(k, km)}"/>`;
+      g += txt(cx, hy + 7.5, `${it("k")} = ${k}`, { raw: true, anchor: "middle", base: "middle", size: 8.5, fill: k / km < 0.7 ? "#fff" : C.ink });
+      if (showOf) g += txt(cx, top - 2.5, `of ${ag[0].n.toLocaleString("en-US")}`, { anchor: "middle", size: 5.8, fill: C.ink2 });
+      for (let i = 0; i < N; i++) {
+        const a = ag[i], y = top + rowh * i;
+        g += `<rect x="${fmt(left + colw * c + 2, 2)}" y="${fmt(y + 1, 2)}" width="${fmt(colw - 4, 2)}" height="${fmt(rowh - 2, 2)}" fill="${a.lucky ? C.luckyT : C.unluckyT}"/>`;
+        let label, size;
+        if (mode === "auto") {
+          const compact = compactAuto;
+          label = s.model === 1 ? (compact ? a.c.toLocaleString("en-US") : `${a.c}/${a.n} (${(a.c / a.n).toFixed(3)})`)
+                                : (compact ? `${a.c} v ${a.rival}` : `${a.c} vs ${a.rival} of ${a.n}`);
+          size = compact ? Math.min(7.2, colw / 6) : Math.min(7.6, colw / 9.5);
+        } else {
+          label = s.model === 1 ? one(a.c, a.n) : `${one(a.c, a.n)} v ${one(a.rival, a.n)}`;
+          size = Math.min(7.6, rowh * 0.62, (colw - 6) / (0.52 * label.length));
+        }
+        g += txt(cx, y + rowh / 2, label, { anchor: "middle", base: "middle", size, fill: C.ink });
+      }
+      const L = ag.filter(a => a.lucky).length;
+      g += txt(cx, top + rowh * N + 10, L, { anchor: "middle", base: "middle", size: 9, bold: true, fill: C.ink });
+    });
+    for (let i = 0; i < N; i++) g += txt(left - 5, top + rowh * (i + 0.5), `Agent ${i + 1}`, { anchor: "end", base: "middle", size: 8, fill: C.ink });
+    g += txt(left - 5, top + rowh * N + 10, "Data-lucky", { anchor: "end", base: "middle", size: 8, bold: true, fill: C.ink });
+    g += `<line x1="${left + 2}" x2="${W - 2}" y1="${fmt(top + rowh * N + 2, 2)}" y2="${fmt(top + rowh * N + 2, 2)}" stroke="${C.ink2}" stroke-width="0.5"/>`;
+    const ly = H - 12;
+    g += `<rect x="${left + 2}" y="${ly - 5}" width="16" height="10" fill="${C.luckyT}"/><circle cx="${left + 10}" cy="${ly}" r="2.2" fill="${C.lucky}"/>` +
+      txt(left + 22, ly, s.model === 1 ? "data-lucky (more than half successes)" : "data-lucky (best variable strictly ahead)", { base: "middle", size: 7.5 });
+    g += `<rect x="${left + W * 0.45}" y="${ly - 5}" width="16" height="10" fill="${C.unluckyT}"/><circle cx="${left + W * 0.45 + 8}" cy="${ly}" r="2.2" fill="${C.unlucky}"/>` +
+      txt(left + W * 0.45 + 20, ly, "data-unlucky", { base: "middle", size: 7.5 });
+    return wrap(W, H, font, g);
+  }
+
+  // Model 2, one run at one level of k: what every agent's evidence says about every arm.
+  // Arms run left to right from the truly best; cells shade with the agent's observed success
+  // rate; a ring marks each agent's pick (none when its top count is tied).
+  function svgArms(ins, mech, k, o = {}) {
+    const N = ins.spec.N, A = ins.arms[mech][k], n = A.n, nn = A.counts.length / N, rates = ins.rates, best = ins.best;
+    const order = rates.map((r, v) => v).sort((a, b) => rates[b] - rates[a]);
+    const W = o.width || 453.6, font = o.font || "serif", left = 52, right = 8, colw = Math.min(64, (W - left - right) / nn);
+    const rowh = Math.max(8, Math.min(16, 260 / N)), top = 46, H = top + rowh * N + 58, showNum = colw >= 26;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < nn * N; i++) { const r = A.counts[i] / n; if (r < lo) lo = r; if (r > hi) hi = r; }
+    const ramp = ["#f3f7fd", "#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95"];
+    const shade = r => { const f = hi > lo ? (r - lo) / (hi - lo) : 0.5, x = f * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(x)); return lerpHex(ramp[i], ramp[i + 1], x - i); };
+    let g = txt(left, 10, `What each agent's evidence says at ${it("k")} = ${k} (${mech === "share" ? "sharing" : "trading"}, ${n.toLocaleString("en-US")} trials per arm)`, { raw: true, size: 8.5, fill: C.ink });
+    g += txt(left - 5, 30, "True rate", { anchor: "end", base: "middle", size: 7, fill: C.ink2 });
+    const picks = new Int32Array(nn);
+    for (let i = 0; i < N; i++) {
+      let m = -1, mv = -1, tie = false;
+      for (let v = 0; v < nn; v++) { const c = A.counts[v * N + i]; if (c > m) { m = c; mv = v; tie = false; } else if (c === m) tie = true; }
+      if (!tie) picks[mv]++;
+      for (let q = 0; q < nn; q++) {
+        const v = order[q], c = A.counts[v * N + i], x = left + q * colw, y = top + i * rowh;
+        g += `<rect x="${fmt(x + 0.4, 2)}" y="${fmt(y + 0.4, 2)}" width="${fmt(colw - 0.8, 2)}" height="${fmt(rowh - 0.8, 2)}" fill="${shade(c / n)}"/>`;
+        if (showNum) g += txt(x + colw / 2, y + rowh / 2, `${c}`, { anchor: "middle", base: "middle", size: Math.min(7, rowh * 0.55), fill: c / n > lo + 0.62 * (hi - lo) ? "#fff" : C.ink });
+        if (!tie && v === mv) g += `<rect x="${fmt(x + 1, 2)}" y="${fmt(y + 1, 2)}" width="${fmt(colw - 2, 2)}" height="${fmt(rowh - 2, 2)}" fill="none" stroke="${v === best ? C.ink : C.unlucky}" stroke-width="${colw > 6 ? 1.1 : 0.7}"/>`;
+      }
+      g += txt(left - 5, top + i * rowh + rowh / 2, `Agent ${i + 1}`, { anchor: "end", base: "middle", size: Math.min(7.5, rowh * 0.62), fill: C.ink });
+    }
+    order.forEach((v, q) => {
+      const x = left + q * colw;
+      if (showNum || q < 1) g += txt(x + colw / 2, 30, rates[v].toFixed(4), { anchor: "middle", base: "middle", size: Math.min(6.5, colw / 4.6), fill: v === best ? C.ink : C.ink2, bold: v === best });
+      else g += `<rect x="${fmt(x + 0.4, 2)}" y="${fmt(36 - 10 * Math.max(0, Math.min(1, (rates[v] - rates[order[nn - 1]]) / Math.max(1e-9, rates[best] - rates[order[nn - 1]]))), 2)}" width="${fmt(Math.max(0.6, colw - 0.8), 2)}" height="${fmt(10 * Math.max(0.04, Math.min(1, (rates[v] - rates[order[nn - 1]]) / Math.max(1e-9, rates[best] - rates[order[nn - 1]]))), 2)}" fill="${v === best ? C.ink : C.ink3}"/>`;
+    });
+    // picks per arm
+    const py = top + N * rowh + 6, ph = 22, pmax = Math.max(1, ...picks);
+    g += txt(left - 5, py + ph / 2, "Picked by", { anchor: "end", base: "middle", size: 7, fill: C.ink2 });
+    order.forEach((v, q) => {
+      const x = left + q * colw, hh = ph * picks[v] / pmax;
+      if (picks[v]) g += `<rect x="${fmt(x + 0.4, 2)}" y="${fmt(py + ph - hh, 2)}" width="${fmt(colw - 0.8, 2)}" height="${fmt(hh, 2)}" fill="${v === best ? C.lucky : C.unlucky}"/>`;
+      if (picks[v] && colw >= 10) g += txt(x + colw / 2, py + ph - hh - 2, picks[v], { anchor: "middle", size: 6.5, fill: C.ink2 });
+    });
+    g += txt(left, H - 18, `${picks[best]} of ${N} agents pick the best arm. Arms run from the truly best on the left.`, { size: 7.5, fill: C.ink });
+    g += txt(left, H - 7, "Rings mark each agent's pick: dark for the best arm, orange for any other. Tied agents pick none.", { size: 7, fill: C.ink2 });
+    return wrap(W, H, font, g);
+  }
+  function lerpHex(A, B, f) { const ch = (h, o) => parseInt(h.slice(o, o + 2), 16); return "#" + [1, 3, 5].map(o => Math.round(ch(A, o) + (ch(B, o) - ch(A, o)) * f).toString(16).padStart(2, "0")).join(""); }
+
+  // ---------------------------------------------------------------- parameters and labels
+  const PARAMS = {
+    eps:   { sym: "ε", name: "Distance above 0.5", models: [1] },
+    t:     { sym: "t", name: "Total trials", models: [1] },
+    n:     { sym: "n", name: "Variables", models: [2] },
+    sigma: { sym: "σ", name: "Spread of success rates", models: [2] },
+    tv:    { sym: "t", name: "Trials per variable", models: [2] }
+  };
+  function fmtVal(v, markup) {
+    if (v !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e5)) {
+      const [m, e] = v.toExponential().split("e"), mm = (+(+m).toPrecision(3)).toString();
+      const sup = String(+e).replace(/[-0-9]/g, ch => "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(ch)]);
+      return markup ? `${mm}×10<tspan baseline-shift="super" font-size="70%">${+e}</tspan>` : `${mm}×10${sup}`;
+    }
+    return markup ? String(v) : v.toLocaleString("en-US", { maximumFractionDigits: 8 });
+  }
+  const paramLabel = (key, v) => `<tspan font-style="italic">${PARAMS[key].sym}</tspan> = ${fmtVal(v, true)}`;
+  const paramText = (key, v) => `${PARAMS[key].sym} = ${fmtVal(v, false)}`;
+  const cellNote = s => s.model === 1 ? `<tspan font-style="italic">ε</tspan>√<tspan font-style="italic">t</tspan> = ${(Math.abs(s.eps) * Math.sqrt(s.t)).toFixed(2)}` : null;
+  const GRID_TITLES = {
+    1: { rowTitle: "← Harder problem (smaller <tspan font-style='italic'>ε</tspan>)", colTitle: "Stronger testing (larger <tspan font-style='italic'>t</tspan>) →" },
+    2: { rowTitle: "← Harder problem (more variables)", colTitle: "Easier problem (more spread between success rates) →" }
+  };
+  const BOWTIE_LAYOUT = (W = 453.6, H = 225) => ({ L: 42, T: 10, w: W - 42 - 44, h: H - 10 - 34, W, H });
+
+  // The paper's figures as experiments (settings and seed) plus where to look. Nothing is stored:
+  // choosing one runs the experiment, which reproduces the figure exactly.
+  const E1 = { model: 1, N: 10, runs: 1000, seed: 15508290, eps: [0.02, 0.05, 0.1], t: [100, 300, 1000] };
+  const E3 = { model: 1, N: 24, runs: 1000, seed: 1 };
+  const E5 = { model: 2, N: 24, runs: 1000, seed: 1, tv: 240 };
+  const PAPER = {
+    fig1: { label: "Figure 1", what: "one run, agent by agent", exp: E1, level: "run", mech: "share", row: 0, col: 0, run: 27 },
+    fig2: { label: "Figure 2", what: "Model 1, sorted runs", exp: E3, level: "sorted", mech: "share", row: 0, col: 0 },
+    fig3: { label: "Figure 3", what: "Model 1 grid", exp: E3, level: "grid", mech: "share", row: 0, col: 0, detail: "paper" },
+    fig4: { label: "Figure 4", what: "Model 2, sorted runs", exp: E5, level: "sorted", mech: "share", row: 0, col: 0 },
+    fig5: { label: "Figure 5", what: "Model 2 grid", exp: E5, level: "grid", mech: "share", row: 0, col: 0, detail: "paper" },
+    fig6: { label: "Figure 6", what: "trading versus sharing", exp: E3, level: "sorted", mech: "trade", row: 0, col: 0, composite: true }
+  };
+
+
+
+  return { version: "3.0", DEFAULTS, AXES, CANON, DETAIL, resolve, detailIdx, PARAMS, PAPER, MECHS, TRIAL_MAX, makeRng, hash2, hash3, binomial, lgamma, normal, kList, kMax,
+           validate, prepare, tradeGeo, blockCounts, evalRun, experiment, experimentPart, point, inspect, pointSpec, summarize, csvRuns, csvSummary,
+           fmtVal, paramLabel, paramText, cellNote, GRID_TITLES, BOWTIE_LAYOUT, stepPath, kColor, colors: C,
+           svg: { bowtie: svgBowtie, grid: svgGrid, bars: svgBars, composite: svgComposite, run: svgRun, arms: svgArms } };
+})();
+if (typeof module !== "undefined") module.exports = MSV;
+</script>
+<script>(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const FONT = "TeX Gyre Termes, Times New Roman, Times, serif";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const nf = x => x.toLocaleString("en-US"), f3 = x => x.toFixed(3), pct = x => (100 * x).toFixed(1) + "%";
+  const N_OPTS = [10, 16, 24, 48], RUN_OPTS = [250, 500, 1000, 2000];
+
+  // ---------------------------------------------------------------- state
+  const freshView = () => ({ level: "sorted", mech: "share", row: 0, col: 0, run: 27, detail: "paper", focusK: null, runView: "k", armsK: 0, cells: "auto", hover: "run" });
+  const S = {
+    model: 1,
+    cfg: { 1: { N: 24, runs: 1000, seed: 1, axes: null }, 2: { N: 24, runs: 1000, seed: 1, axes: null } },
+    view: { 1: freshView(), 2: freshView() },
+    exps: new Map(), sums: new Map(), ins: new Map(), shown: null, svg: "", raf: 0, paper: null,
+    pendingZoom: null, zoom: null, arrive: false
+  };
+  const V = () => S.view[S.model];
+  const specOf = m => ({ model: m, N: S.cfg[m].N, runs: S.cfg[m].runs, seed: S.cfg[m].seed, tv: 240, ...(S.cfg[m].axes || {}) });
+  const keyOf = sp => JSON.stringify(MSV.resolve(sp), (k, v) => k === "canonical" ? undefined : v);
+  const exp = () => S.exps.get(keyOf(specOf(S.model)));
+
+  // ---------------------------------------------------------------- computing, split across cores
+  const WORKER_URL = URL.createObjectURL(new Blob([`${$("engine").textContent}
+onmessage = e => { const { spec, r0, r1 } = e.data;
+  const lucky = MSV.experimentPart(spec, r0, r1, done => postMessage({ progress: done }));
+  postMessage({ lucky }, [lucky.buffer]); };`], { type: "text/javascript" }));
+  let pool = [], job = 0;
+  function compute(spec) {
+    pool.forEach(w => w.terminate()); pool = [];
+    const my = ++job, R = spec.runs, W = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1, R));
+    const per = Math.ceil(R / W), done = new Array(W).fill(0), parts = [];
+    status("Running the experiment", 0);
+    return new Promise(resolve => {
+      let left = 0;
+      for (let w = 0; w < W; w++) {
+        const r0 = 1 + w * per, r1 = Math.min(R, (w + 1) * per); if (r0 > r1) continue;
+        const wk = new Worker(WORKER_URL); pool.push(wk); left++;
+        wk.onmessage = e => {
+          if (my !== job) return;
+          if (e.data.progress !== undefined) { done[w] = e.data.progress; status("Running the experiment", done.reduce((a, b) => a + b, 0) / R); return; }
+          parts.push({ r0, r1, lucky: e.data.lucky }); wk.terminate();
+          if (--left === 0) { status("", null); resolve(assemble(spec, parts)); }
+        };
+        wk.onerror = e => status("The experiment stopped: " + e.message, null);
+        wk.postMessage({ spec, r0, r1 });
+      }
+    });
+  }
+  function assemble(spec, parts) {
+    const s = MSV.resolve(spec), [rk, ck] = MSV.AXES[s.model], nR = s[rk].length, nC = s[ck].length, ks = MSV.kList(s.N), K = ks.length, R = s.runs;
+    const lucky = new Int16Array(2 * nR * nC * K * R);
+    for (const p of parts) { const n = p.r1 - p.r0 + 1; for (let b = 0; b < 2 * nR * nC * K; b++) lucky.set(p.lucky.subarray(b * n, b * n + n), b * R + p.r0 - 1); }
+    return { spec: s, ks, nR, nC, lucky };
+  }
+  function status(text, frac) {
+    $("status").textContent = frac === null || frac === undefined ? text : `${text}, ${Math.round(100 * frac)}%`;
+    $("barFill").style.width = frac === null || frac === undefined ? "0" : (100 * frac).toFixed(1) + "%";
+  }
+  async function ensure() {
+    const sp = specOf(S.model), key = keyOf(sp);
+    const errs = MSV.validate(sp);
+    if (errs.length) { status(errs[0], null); return false; }
+    if (!S.exps.has(key)) {
+      const ex = await compute(sp);
+      if (keyOf(specOf(S.model)) !== key) return false;          // settings changed while running
+      S.exps.set(key, ex);
+      if (S.exps.size > 3) S.exps.delete(S.exps.keys().next().value);
+      S.shown = null;
+    }
+    const ex = exp(), v = V();
+    v.row = Math.min(v.row, ex.nR - 1); v.col = Math.min(v.col, ex.nC - 1); v.run = Math.min(Math.max(1, v.run), ex.spec.runs);
+    return true;
+  }
+  const sumAt = (mech, ri, ci) => {
+    const ex = exp(), key = `${keyOf(ex.spec)}|${mech}|${ri}|${ci}`;
+    if (!S.sums.has(key)) { S.sums.set(key, MSV.summarize(MSV.point(ex, mech, ri, ci), ex.spec.N)); if (S.sums.size > 600) S.sums.delete(S.sums.keys().next().value); }
+    return S.sums.get(key);
+  };
+  const insAt = (r, ri, ci) => {
+    const ex = exp(), key = `${keyOf(ex.spec)}|${r}|${ri}|${ci}`;
+    if (!S.ins.has(key)) { S.ins.set(key, MSV.inspect(ex.spec, r, ri, ci)); if (S.ins.size > 40) S.ins.delete(S.ins.keys().next().value); }
+    return S.ins.get(key);
+  };
+
+  // ---------------------------------------------------------------- controls
+  function seg(id, opts, cur, label, onPick) {
+    const el = $(id); el.innerHTML = opts.map(o => `<button type="button" data-v="${o}" aria-pressed="${o === cur}">${label(o)}</button>`).join("");
+    el.querySelectorAll("button").forEach(b => b.onclick = () => onPick(+b.dataset.v));
+  }
+  function renderStrip() {
+    const c = S.cfg[S.model];
+    seg("segN", N_OPTS, c.N, nf, n => { c.N = n; c.axes = null; S.paper = null; go(); });
+    seg("segRuns", RUN_OPTS, c.runs, nf, n => { c.runs = n; S.paper = null; go(); });
+    $("seed").value = c.seed;
+    document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(+t.dataset.model === S.model)));
+    $("chips").innerHTML = Object.entries(MSV.PAPER).map(([k, p]) => `<button type="button" data-fig="${k}" title="${p.label}: ${p.what}" aria-pressed="${S.paper === k}">${p.label.replace("Figure ", "")}</button>`).join("");
+    $("chips").querySelectorAll("button").forEach(b => b.onclick = () => loadPaper(b.dataset.fig));
+  }
+  function loadPaper(key) {
+    const p = MSV.PAPER[key], m = p.exp.model, [rk, ck] = MSV.AXES[m];
+    S.model = m;
+    S.cfg[m] = { N: p.exp.N, runs: p.exp.runs, seed: p.exp.seed, axes: Array.isArray(p.exp[rk]) ? { [rk]: p.exp[rk], [ck]: p.exp[ck] } : null };
+    Object.assign(S.view[m], { level: p.level, mech: p.mech, run: p.run || S.view[m].run, detail: p.detail || "paper", focusK: null });
+    const idx = MSV.detailIdx(p.exp, "paper");                 // paper grids show the paper subset; cell (1,1) is its first entry
+    S.view[m].row = idx[0][p.row]; S.view[m].col = idx[1][p.col];
+    S.paper = key; S.shown = null;
+    go();
+  }
+  async function go(animate) {
+    renderStrip();
+    if (!(await ensure())) return;
+    render(animate);
+  }
+
+  // ---------------------------------------------------------------- rendering
+  const axis = () => MSV.AXES[S.model];
+  const pointText = (ri, ci) => { const s = exp().spec, [rk, ck] = axis(); return `${MSV.paramText(rk, s[rk][ri])}, ${MSV.paramText(ck, s[ck][ci])}`; };
+  function render(animate) {
+    const v = V();
+    renderStrip();
+    $("segLevel").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.level === v.level)));
+    $("segMech").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mech === v.mech)));
+    $("sliders").hidden = v.level === "grid"; $("griddet").hidden = v.level !== "grid" || !exp().spec.canonical;
+    $("segDetail").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.detail === v.detail)));
+    $("main").className = "main" + (v.level === "grid" ? " full" : "");
+    renderSliders();
+    if (v.level === "grid") renderGrid();
+    else if (v.level === "sorted") renderSorted(animate);
+    else renderRun();
+    renderActions(); writeHash(); S.pendingZoom = null;
+  }
+  function renderSliders() {
+    const s = exp().spec, [rk, ck] = axis(), v = V();
+    const set = (p, key, vals, i) => {
+      const sl = $(p + "Sl"); sl.max = vals.length - 1; sl.value = i; sl.disabled = vals.length < 2;
+      $(p + "Name").innerHTML = `${MSV.PARAMS[key].name}, <i>${MSV.PARAMS[key].sym}</i>`;
+      $(p + "Val").textContent = MSV.fmtVal(vals[i], false);
+      $(p + "Lo").textContent = MSV.fmtVal(vals[0], false); $(p + "Hi").textContent = MSV.fmtVal(vals[vals.length - 1], false);
+    };
+    set("row", rk, s[rk], v.row); set("col", ck, s[ck], v.col);
+    $("readout").innerHTML = s.model === 1
+      ? `<i>ε</i>√<i>t</i> = ${(Math.abs(s.eps[v.row]) * Math.sqrt(s.t[v.col])).toFixed(2)}<small>${nf(s.t[v.col] / s.N)} trials per agent</small>`
+      : `${nf(s.tv / s.N)}<small>trials per agent per variable</small>`;
+  }
+  function setFigure(svg, lvl) {
+    const f = $("figure"), z = S.pendingZoom; S.pendingZoom = null; endZoom();
+    f.className = "panel figure lvl-" + lvl; f.innerHTML = svg; S.svg = svg;
+    if (z) runZoom(z);
+  }
+
+  // ---------------------------------------------------------------- zooming between levels
+  // Going down a level (grid to sorted runs to one run), the new view grows out of the part of the old
+  // view it came from: a grid cell, or a run's point on a line. Going up, the old view shrinks back into
+  // that spot in the new view.
+  const LEVELS = { grid: 0, sorted: 1, run: 2 }, ZOOM_MS = 560, EASE = "cubic-bezier(.45,0,.2,1)";
+  const rel = (r, fb, f) => ({ x: r.left - fb.left - f.clientLeft, y: r.top - fb.top - f.clientTop, w: r.width, h: r.height });
+  function cellEl(svg) {
+    const v = V(), [ri, ci] = MSV.detailIdx(exp().spec, v.detail), a = ri.indexOf(v.row), b = ci.indexOf(v.col);
+    return a < 0 || b < 0 ? null : svg.querySelector(`[data-cell="${a},${b}"]`);
+  }
+  const rankCache = new WeakMap();
+  function ranks(sum) {
+    if (!rankCache.has(sum)) rankCache.set(sum, sum.map(x => { const r = new Int32Array(x.order.length); x.order.forEach((run, i) => r[run] = i); return r; }));
+    return rankCache.get(sum);
+  }
+  function dotXY(sum, run0, k) {           // where run run0 sits on the line for k, in the sorted figure's coordinates
+    const lay = MSV.BOWTIE_LAYOUT(BW().width, BW().height), R = sum[k].sorted.length, N = exp().spec.N, j = ranks(sum)[k][run0];
+    return [lay.L + (j / Math.max(1, R - 1)) * lay.w, lay.T + lay.h - (sum[k].sorted[j] / N) * lay.h];
+  }
+  function dotRect(svg) {
+    const v = V(), sum = sumAt(v.mech, v.row, v.col), k = v.focusK === null ? sum.length - 1 : v.focusK, [x, y] = dotXY(sum, v.run - 1, k), m = svg.getScreenCTM();
+    if (!m) return null;
+    const cx = m.a * x + m.c * y + m.e, cy = m.b * x + m.d * y + m.f;
+    return { left: cx - 12, top: cy - 12, width: 24, height: 24 };
+  }
+  function focusRect(level, svg) {
+    if (level === "grid") { const el = cellEl(svg); return el ? el.getBoundingClientRect() : null; }
+    if (level === "sorted") return dotRect(svg);
+    return null;
+  }
+  function prepZoom(to, focusClient) {
+    const from = V().level, f = $("figure"), svg = f.querySelector("svg");
+    if (to === "sorted" && from === "run") S.arrive = true;
+    if (reduce || !svg || from === to || !exp()) return;
+    const fb = f.getBoundingClientRect(), dir = LEVELS[to] > LEVELS[from] ? "in" : "out";
+    const fr = dir === "in" ? (focusClient || focusRect(from, svg)) : null;
+    S.pendingZoom = { dir, to, oldSvg: svg, oldH: fb.height, o: rel(svg.getBoundingClientRect(), fb, f), focus: fr && rel(fr, fb, f) };
+  }
+  function endZoom() {
+    if (!S.zoom) return;
+    S.zoom.anims.forEach(a => a.cancel()); S.zoom.ghost.remove(); S.zoom.svg.style.transformOrigin = ""; S.zoom = null;
+  }
+  function runZoom(z) {
+    const f = $("figure"), svg = f.querySelector("svg"); if (!svg) return;
+    const fb = f.getBoundingClientRect(), n = rel(svg.getBoundingClientRect(), fb, f), o = z.o, c = r => [r.x + r.w / 2, r.y + r.h / 2];
+    const mid = (r, s) => ({ x: r.x + r.w * (1 - s) / 2, y: r.y + r.h * (1 - s) / 2, w: r.w * s, h: r.h * s });
+    const ghost = document.createElement("div");
+    ghost.className = "ghost"; Object.assign(ghost.style, { left: o.x + "px", top: o.y + "px", width: o.w + "px", height: o.h + "px" });
+    z.oldSvg.style.width = "100%"; z.oldSvg.style.height = "100%"; ghost.appendChild(z.oldSvg); f.appendChild(ghost);
+    ghost.style.transformOrigin = "0 0"; svg.style.transformOrigin = "0 0";
+    const T = (tx, ty, sc) => `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${sc.toFixed(4)})`, opt = { duration: ZOOM_MS, easing: EASE };
+    let gFrom = "none", gTo, nFrom, nTo = "none";
+    if (z.dir === "in") {                     // the new view starts inside the focus of the old one
+      const F = z.focus || mid(o, 0.4), [fx, fy] = c(F), s = F.w / n.w, S2 = Math.min(12, n.w / F.w), [nx, ny] = c(n);
+      nFrom = T(fx - n.w * s / 2 - n.x, fy - n.h * s / 2 - n.y, s);
+      gTo = T(nx - o.x - S2 * (fx - o.x), ny - o.y - S2 * (fy - o.y), S2);
+    } else {                                  // the old view shrinks into its spot in the new one
+      const r = focusRect(z.to, svg), F = r ? rel(r, fb, f) : mid(n, 0.4), [fx, fy] = c(F), s = F.w / o.w, Zs = Math.min(12, o.w / F.w), [ox, oy] = c(o);
+      gTo = T(fx - o.x - s * o.w / 2, fy - o.y - s * o.h / 2, s);
+      nFrom = T(ox - n.x - Zs * (fx - n.x), oy - n.y - Zs * (fy - n.y), Zs);
+    }
+    const anims = [
+      ghost.animate([{ transform: gFrom, opacity: 1 }, { opacity: 0, offset: 0.6 }, { transform: gTo, opacity: 0 }], opt),
+      svg.animate([{ transform: nFrom, opacity: 0 }, { opacity: 1, offset: 0.45 }, { transform: nTo, opacity: 1 }], opt),
+      f.animate([{ height: z.oldH + "px" }, { height: fb.height + "px" }], opt)
+    ];
+    S.zoom = { anims, ghost, svg };
+    anims[1].onfinish = () => { if (S.zoom && S.zoom.svg === svg) endZoom(); };
+  }
+
+  // grid
+  function renderGrid() {
+    const ex = exp(), s = ex.spec, [rk, ck] = axis(), v = V(), [ri, ci] = MSV.detailIdx(s, v.detail);
+    const cells = ri.map(r => ci.map(c => { const ps = MSV.pointSpec(s, r, c); return { sum: sumAt(v.mech, r, c), spec: ps, note: MSV.cellNote(ps) }; }));
+    const many = ri.length * ci.length > 20, h = Math.max(300, Math.min(720, (many ? 54 : 105) * ri.length + 70));
+    setFigure(MSV.svg.grid(cells, ri.map(r => s[rk][r]), ci.map(c => s[ck][c]), { font: FONT, height: h, maxPts: many ? 160 : 0, compact: many,
+      rowLabel: x => MSV.paramLabel(rk, x), colLabel: x => MSV.paramLabel(ck, x), ...MSV.GRID_TITLES[s.model] }), "grid");
+    $("figure").querySelectorAll("[data-cell]").forEach(el => {
+      const [a, b] = el.dataset.cell.split(",").map(Number), r = ri[a], c = ci[b];
+      if (r === v.row && c === v.col) { el.setAttribute("stroke", "#1c2230"); el.setAttribute("stroke-width", "1.4"); }
+      el.addEventListener("click", () => { prepZoom("sorted", el.getBoundingClientRect()); Object.assign(v, { level: "sorted", row: r, col: c }); S.shown = null; S.paper = null; render(); });
+      el.addEventListener("mousemove", e => tip(e, `${pointText(r, c)}. Click to open.`));
+      el.addEventListener("mouseleave", hideTip);
+    });
+    $("side").innerHTML = "";
+    const km = ex.ks.length - 1;
+    $("tables").innerHTML = `<table><thead><tr><th>Cell</th><th>${MSV.PARAMS[rk].sym}</th><th>${MSV.PARAMS[ck].sym}</th><th>Data-lucky, k = 0</th><th>Data-lucky, k = ${km}</th><th>Social, k = 0</th><th>Modal, k = ${km}</th><th>No one, k = ${km}</th><th>Everyone, k = ${km}</th></tr></thead><tbody>` +
+      ri.flatMap((r, a) => ci.map((c, b) => { const x = sumAt(v.mech, r, c), p = x[0], q = x[km];
+        return `<tr data-cell="${r},${c}" class="${r === v.row && c === v.col ? "hl" : ""}"><td>(${a + 1},${b + 1})</td><td>${MSV.fmtVal(s[rk][r], false)}</td><td>${MSV.fmtVal(s[ck][c], false)}</td><td>${f3(p.q)}</td><td>${f3(q.q)}</td><td>${f3(p.SV)}</td><td>${f3(q.MV)}</td><td>${pct(q.pNone)}</td><td>${pct(q.pAll)}</td></tr>`; })).join("") + `</tbody></table>`;
+    $("tables").querySelectorAll("tr[data-cell]").forEach(tr => tr.onclick = () => { const [r, c] = tr.dataset.cell.split(",").map(Number); Object.assign(v, { row: r, col: c }); prepZoom("sorted"); v.level = "sorted"; S.shown = null; render(); });
+  }
+
+  // On a phone the sorted figure is drawn narrower so its labels stay readable.
+  const BW = () => (innerWidth < 640 ? { width: 330, height: 250 } : {});
+
+  // sorted runs
+  function renderSorted(animate) {
+    const ex = exp(), s = ex.spec, v = V(), sum = sumAt(v.mech, v.row, v.col), ps = MSV.pointSpec(s, v.row, v.col);
+    const target = sum.map(x => Float64Array.from(x.sorted));
+    const sh = sumAt("share", v.row, v.col), tr = sumAt("trade", v.row, v.col);
+    const live = $("figure").classList.contains("lvl-sorted") && S.shown && S.shown.length === target.length && S.shown[0].length === target[0].length;
+    if ($("dots")) $("dots").remove();
+    if (animate && live && !reduce) {
+      const from = S.shown, fromBars = S.bars, lay = MSV.BOWTIE_LAYOUT(BW().width, BW().height), paths = [...$("figure").querySelectorAll("path[data-k]")], t0 = performance.now();
+      const toBars = { share: sh.map(x => [x.SV, x.MV]), trade: tr.map(x => [x.SV, x.MV]) };
+      cancelAnimationFrame(S.raf);
+      const step = now => {
+        const f = Math.min(1, (now - t0) / 420), e = 1 - Math.pow(1 - f, 3);
+        S.shown = target.map((arr, k) => arr.map((y, i) => from[k][i] + (y - from[k][i]) * e));
+        for (const p of paths) p.setAttribute("d", MSV.stepPath(S.shown[+p.dataset.k], lay.L, lay.T, lay.w, lay.h, s.N));
+        if (fromBars) {
+          const mix = m => toBars[m].map((b, k) => [fromBars[m][k][0] + (b[0] - fromBars[m][k][0]) * e, fromBars[m][k][1] + (b[1] - fromBars[m][k][1]) * e]);
+          S.bars = { share: mix("share"), trade: mix("trade") }; drawMiniBars();
+        }
+        if (f < 1) S.raf = requestAnimationFrame(step);
+        else { S.svg = MSV.svg.bowtie(sum, ps, { font: FONT, ...BW() }); S.bars = toBars; drawMiniBars(); }
+      };
+      S.raf = requestAnimationFrame(step);
+    } else {
+      cancelAnimationFrame(S.raf);
+      setFigure(MSV.svg.bowtie(sum, ps, { font: FONT, ...BW() }), "sorted");
+      S.shown = target; S.bars = { share: sh.map(x => [x.SV, x.MV]), trade: tr.map(x => [x.SV, x.MV]) };
+      wireSorted();
+    }
+    renderSortedSide(sum, sh, tr, !(animate && live));
+    renderSortedTable(sum);
+  }
+  function renderSortedSide(sum, sh, tr, rebuild) {
+    const v = V(), km = sum.length - 1, k = v.focusK === null ? km : v.focusK, x = sum[k], N = exp().spec.N;
+    if (rebuild || !$("tiles")) {
+      $("side").innerHTML = `<div class="panel"><h3>Connection level <i>k</i></h3><div class="kpick" id="kpick"></div><div class="tiles" id="tiles"></div>
+        <div class="hoverpick"><span>Pointing at a run marks</span><div class="seg" id="segHover"><button type="button" data-h="dot">Its point</button><button type="button" data-h="run">The run at every <i>k</i></button></div></div></div>
+        <div class="panel"><h3>Where the variance goes</h3><div class="key"><span><i style="background:var(--sv)"></i>Social, within runs</span><span><i style="background:var(--mv)"></i>Modal, between runs</span></div>
+        <div class="mini" id="miniShare"><h4>Sharing</h4><div></div></div><div class="mini" id="miniTrade"><h4>Trading</h4><div></div></div>
+        <p class="note">Bar height is the total variance of judgments. Both charts use the same evidence.</p></div>`;
+    }
+    $("kpick").innerHTML = sum.map(r => `<button type="button" data-k="${r.k}" aria-pressed="${r.k === k}" style="border-color:${r.k === k ? "" : MSV.kColor(r.k, km)}">${r.k}</button>`).join("");
+    $("kpick").querySelectorAll("button").forEach(b => {
+      b.onclick = () => { v.focusK = +b.dataset.k === v.focusK ? null : +b.dataset.k; renderSortedSide(sumAt(v.mech, v.row, v.col), sh, tr, false); highlightK(v.focusK); };
+      b.onmouseenter = () => highlightK(+b.dataset.k); b.onmouseleave = () => highlightK(v.focusK);
+    });
+    $("tiles").innerHTML = `<div class="tile wide"><b>${x.mean.toFixed(1)} <small style="font-size:0.75rem;font-weight:400">of ${N}</small></b><span>data-lucky on average</span></div>
+      <div class="tile"><b>${pct(x.pNone)}</b><span>of runs with no one data-lucky</span></div>
+      <div class="tile"><b>${pct(x.pAll)}</b><span>of runs with everyone data-lucky</span></div>
+      <div class="tile wide"><b>${f3(x.SV)} + ${f3(x.MV)} = ${f3(x.Var)}</b><span>social + modal = total variance</span></div>`;
+    $("segHover").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.h === v.hover)); b.onclick = () => { v.hover = b.dataset.h; renderSortedSide(sumAt(v.mech, v.row, v.col), sh, tr, false); writeHash(); }; });
+    $("miniShare").className = "mini" + (v.mech === "share" ? " cur" : ""); $("miniTrade").className = "mini" + (v.mech === "trade" ? " cur" : "");
+    drawMiniBars();
+  }
+  function drawMiniBars() {
+    if (!S.bars || !$("miniShare")) return;
+    const top = Math.max(...["share", "trade"].flatMap(m => S.bars[m].map(b => b[0] + b[1])));
+    const mk = m => S.bars[m].map((b, k) => ({ k, SV: b[0], MV: b[1], Var: b[0] + b[1] }));
+    $("miniShare").lastElementChild.innerHTML = MSV.svg.bars(mk("share"), { font: FONT, width: 290, height: 150, ymax: top, key: false });
+    $("miniTrade").lastElementChild.innerHTML = MSV.svg.bars(mk("trade"), { font: FONT, width: 290, height: 150, ymax: top, key: false });
+  }
+  function renderSortedTable(sum) {
+    $("tables").innerHTML = `<table><thead><tr><th>k</th><th>Data-lucky</th><th>Social</th><th>Modal</th><th>Total</th><th>No one</th><th>Everyone</th></tr></thead><tbody>` +
+      sum.map(r => `<tr><td>${r.k}</td><td>${f3(r.q)}</td><td>${f3(r.SV)}</td><td>${f3(r.MV)}</td><td>${f3(r.Var)}</td><td>${pct(r.pNone)}</td><td>${pct(r.pAll)}</td></tr>`).join("") + `</tbody></table>`;
+  }
+  function highlightK(k) {
+    $("figure").querySelectorAll("path[data-k], rect[data-k]").forEach(el => el.style.opacity = k === null || k === undefined || +el.dataset.k === k ? 1 : (el.tagName === "path" ? 0.14 : 0.35));
+  }
+  function wireSorted() {
+    const svg = $("figure").querySelector("svg"), lay = MSV.BOWTIE_LAYOUT(BW().width, BW().height), v = V();
+    const locate = e => {
+      const s = exp().spec, R = s.runs, pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      if (p.x < lay.L || p.x > lay.L + lay.w || p.y < lay.T - 4 || p.y > lay.T + lay.h + 4) return null;
+      const i = Math.max(0, Math.min(R - 1, Math.round((p.x - lay.L) / lay.w * (R - 1)))), y = (lay.T + lay.h - p.y) / lay.h * s.N;
+      const sum = sumAt(v.mech, v.row, v.col); let best = 0, bd = Infinity;
+      sum.forEach(r => { const d = Math.abs(r.sorted[i] - y); if (d < bd || (d === bd && r.k > best)) { bd = d; best = r.k; } });
+      return { k: best, run: sum[best].order[i] + 1, val: sum[best].sorted[i] };
+    };
+    const dots = (run0, kh) => {
+      if ($("dots")) $("dots").remove();
+      if (run0 === null) return;
+      const sum = sumAt(v.mech, v.row, v.col), km = sum.length - 1, ks = v.hover === "run" ? sum.map(x => x.k).filter(k => k !== kh).concat([kh]) : [kh];
+      const g = ks.map(k => { const [x, y] = dotXY(sum, run0, k), big = k === kh;
+        return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${big ? 3.6 : 2.4}" fill="${MSV.kColor(k, km)}" stroke="#1c2230" stroke-width="${big ? 1 : 0.6}"/>`; }).join("");
+      svg.insertAdjacentHTML("beforeend", `<g id="dots" pointer-events="none">${g}</g>`);
+    };
+    svg.addEventListener("mousemove", e => {
+      const h = locate(e); if (!h) { highlightK(v.focusK); dots(null); hideTip(); return; }
+      highlightK(h.k); dots(h.run - 1, h.k);
+      tip(e, `k = ${h.k}: run ${nf(h.run)} has ${h.val} of ${exp().spec.N} data-lucky. Click to open it.`);
+    });
+    svg.addEventListener("mouseleave", () => { highlightK(v.focusK); dots(null); hideTip(); });
+    svg.addEventListener("click", e => {
+      const h = locate(e); if (!h) return;
+      prepZoom("run", { left: e.clientX - 12, top: e.clientY - 12, width: 24, height: 24 });
+      Object.assign(v, { level: "run", run: h.run }); S.paper = null; hideTip(); render();
+    });
+    if (S.arrive) { S.arrive = false; const sum = sumAt(v.mech, v.row, v.col); dots(v.run - 1, v.focusK === null ? sum.length - 1 : v.focusK); }
+    svg.querySelectorAll("rect[data-k]").forEach(el => { el.style.cursor = "pointer"; el.addEventListener("click", ev => { ev.stopPropagation(); v.focusK = +el.dataset.k === v.focusK ? null : +el.dataset.k; render(); }); });
+    highlightK(v.focusK);
+  }
+
+  // one run
+  const CELL_OPTS = [["auto", "Auto", "Auto"], ["c", "7", "Successes"], ["f", "7/16", "Fraction"], ["r", "0.438", "Success rate"],
+                     ["cr", "7 (0.438)", "Successes and success rate"], ["fr", "7/16 (0.438)", "Fraction and success rate"]];
+  function renderRun() {
+    const ex = exp(), s = ex.spec, v = V(), ins = insAt(v.run, v.row, v.col), km = ex.ks.length - 1;
+    const arms = s.model === 2 && v.runView === "arms";
+    v.armsK = Math.min(v.armsK, km);
+    setFigure(arms ? MSV.svg.arms(ins, v.mech, v.armsK, { font: FONT }) : MSV.svg.run(ins, v.mech, { font: FONT, cells: v.cells }), "run");
+    const best = s.model === 2 ? `<p class="note">Best arm's true rate: ${ins.rates[ins.best].toFixed(4)}. Runner-up: ${[...ins.rates].sort((a, b) => b - a)[1].toFixed(4)}.</p>` : "";
+    $("side").innerHTML = `<div class="panel"><h3>Run ${nf(v.run)} of ${nf(s.runs)}</h3>
+        <div class="stepper"><button type="button" id="prevRun">Previous</button><button type="button" id="nextRun">Next</button><button type="button" id="randRun">Random</button>
+        <label>Run <input type="number" id="runNo" min="1" max="${s.runs}" value="${v.run}"></label></div>
+        <p class="note">Data-lucky agents by <i>k</i>, sharing: ${ins.luckyShare.join(", ")}.<br>Trading: ${ins.luckyTrade.join(", ")}.</p>${best}</div>` +
+      (s.model === 2 ? `<div class="panel"><h3>What to show</h3><div class="seg" id="segRunView"><button type="button" data-rv="k" aria-pressed="${!arms}">Agents across k</button><button type="button" data-rv="arms" aria-pressed="${arms}">Every arm</button></div>
+        <div ${arms ? "" : "hidden"}><div class="sl" style="margin-top:12px"><div class="top"><label for="armsK">Connection level, <i>k</i></label><b>${v.armsK}</b></div><input type="range" id="armsK" min="0" max="${km}" step="1" value="${v.armsK}"><div class="ends"><span>0, private</span><span>${km}, complete</span></div></div>
+        <p class="note">Each row is an agent's evidence on every arm at this level. As <i>k</i> rises the rows converge, so the agents' picks converge too, right or wrong.</p></div></div>` : "") +
+      (arms ? "" : `<div class="panel"><h3>Each cell shows</h3><div class="opts" id="cellOpts">${CELL_OPTS.map(([m, ex, name]) => `<button type="button" data-c="${m}" title="${name}" aria-label="${name}" aria-pressed="${m === v.cells}">${ex}</button>`).join("")}</div>
+        <p class="note">${s.model === 2 ? "Each cell compares the best variable with its strongest rival in that agent's evidence. " : ""}Auto fits the most the column has room for.</p></div>`) +
+      `<div class="panel"><p class="note" style="margin:0">Press Escape or use Sorted runs to go back up. The sliders keep this run and change only the setting.</p></div>`;
+    $("prevRun").onclick = () => { v.run = Math.max(1, v.run - 1); render(); };
+    $("nextRun").onclick = () => { v.run = Math.min(s.runs, v.run + 1); render(); };
+    $("randRun").onclick = () => { v.run = 1 + Math.floor(Math.random() * s.runs); render(); };
+    $("runNo").onchange = e => { const r = Math.round(+e.target.value); if (r >= 1 && r <= s.runs) { v.run = r; render(); } };
+    if ($("cellOpts")) $("cellOpts").querySelectorAll("button").forEach(b => b.onclick = () => { v.cells = b.dataset.c; render(); });
+    if (s.model === 2) {
+      $("segRunView").querySelectorAll("button").forEach(b => b.onclick = () => { v.runView = b.dataset.rv; render(); });
+      if ($("armsK")) $("armsK").oninput = e => { v.armsK = +e.target.value; render(); };
+    }
+    const rows = [];
+    for (const mech of MSV.MECHS) ins.ks.forEach(k => ins[mech][k].forEach((a, i) => rows.push(`<tr><td>${mech}</td><td>${k}</td><td>${i + 1}</td><td>${a.c}</td><td>${a.n}</td>${s.model === 2 ? `<td>${a.rival}</td>` : ""}<td>${a.lucky ? "yes" : "no"}</td></tr>`)));
+    $("tables").innerHTML = `<table><thead><tr><th>Evidence</th><th>k</th><th>Agent</th><th>Successes</th><th>Trials</th>${s.model === 2 ? "<th>Rival's successes</th>" : ""}<th>Data-lucky</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  }
+
+  // tooltips
+  function tip(e, text) { const t = $("tip"); t.textContent = text; t.style.left = e.pageX + "px"; t.style.top = e.pageY + "px"; t.style.opacity = 1; }
+  function hideTip() { $("tip").style.opacity = 0; }
+
+  // ---------------------------------------------------------------- export and links
+  function stem() {
+    const s = exp().spec, v = V(), [rk, ck] = axis();
+    const where = v.level === "grid" ? `grid-${v.detail}` : `${rk}${s[rk][v.row]}_${ck}${s[ck][v.col]}`;
+    return `msv_model${s.model}_N${s.N}_seed${s.seed}_${v.mech}_${where}${v.level === "run" ? "_run" + v.run : ""}`;
+  }
+  function download(name, text, type) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function png(svg, name) {
+    const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = img.width * 4; c.height = img.height * 4;
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; a.click(); }, "image/png");
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+  function renderActions() {
+    const d = $("actions"), v = V(), ex = exp(), s = ex.spec, add = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = fn; d.appendChild(b); return b; };
+    d.innerHTML = "Download";
+    add("Figure, SVG", () => download(stem() + ".svg", S.svg, "image/svg+xml"));
+    add("Figure, PNG", () => png(S.svg, stem() + ".png"));
+    if (v.level === "sorted") {
+      add("With both variance charts, SVG", () => download(stem() + "_composite.svg", MSV.svg.composite(sumAt(v.mech, v.row, v.col), sumAt("share", v.row, v.col), sumAt("trade", v.row, v.col), MSV.pointSpec(s, v.row, v.col), v.mech, { font: FONT }), "image/svg+xml"));
+      add("Runs, CSV", () => download(stem() + "_runs.csv", MSV.csvRuns(ex, v.mech, v.row, v.col), "text/csv"));
+    }
+    if (v.level === "grid") add("Every setting, CSV", () => download(`msv_model${s.model}_N${s.N}_seed${s.seed}_${v.mech}_all-settings.csv`, MSV.csvSummary(ex, v.mech), "text/csv"));
+    if (v.level === "run") add("This run, CSV", () => {
+      const ins = insAt(v.run, v.row, v.col), [rk, ck] = axis(), rows = [];
+      for (const mech of MSV.MECHS) ins.ks.forEach(k => ins[mech][k].forEach((a, i) => rows.push([mech, k, i + 1, a.c, a.n, s.model === 2 ? a.rival : "", a.lucky ? 1 : 0].join(","))));
+      download(stem() + ".csv", `# seed=${s.seed} run=${v.run} N=${s.N} ${rk}=${s[rk][v.row]} ${ck}=${s[ck][v.col]}\nevidence,k,agent,successes,trials,rival_successes,data_lucky\n${rows.join("\n")}\n`, "text/csv");
+    });
+    const link = add("Copy link", () => navigator.clipboard && navigator.clipboard.writeText(location.href).then(() => { link.textContent = "Link copied"; setTimeout(() => link.textContent = "Copy link", 1500); }));
+  }
+  function writeHash() {
+    const c = S.cfg[S.model], v = V(), p = new URLSearchParams({ model: S.model, N: c.N, runs: c.runs, seed: c.seed, level: v.level, mech: v.mech, row: v.row, col: v.col, run: v.run, detail: v.detail });
+    if (c.axes) for (const [k, a] of Object.entries(c.axes)) p.set(k, a.join(","));
+    if (S.model === 2) { p.set("view", v.runView); p.set("k", v.armsK); }
+    if (v.cells !== "auto") p.set("cells", v.cells);
+    if (v.hover !== "run") p.set("hover", v.hover);
+    history.replaceState(null, "", "#" + p.toString());
+  }
+  function readHash() {
+    if (!location.hash) return false;
+    const p = new URLSearchParams(location.hash.slice(1)), m = +p.get("model");
+    if (m !== 1 && m !== 2) return false;
+    const [rk, ck] = MSV.AXES[m], c = S.cfg[m], v = S.view[m], num = (k, d) => p.has(k) && isFinite(+p.get(k)) ? +p.get(k) : d;
+    S.model = m; c.N = num("N", 24); c.runs = num("runs", 1000); c.seed = num("seed", 1);
+    c.axes = p.has(rk) && p.has(ck) ? { [rk]: p.get(rk).split(",").map(Number), [ck]: p.get(ck).split(",").map(Number) } : null;
+    Object.assign(v, { level: ["grid", "sorted", "run"].includes(p.get("level")) ? p.get("level") : "sorted", mech: p.get("mech") === "trade" ? "trade" : "share",
+      row: num("row", 0), col: num("col", 0), run: num("run", 27), detail: ["paper", "medium", "fine"].includes(p.get("detail")) ? p.get("detail") : "paper",
+      runView: p.get("view") === "arms" ? "arms" : "k", armsK: num("k", 0),
+      cells: CELL_OPTS.some(o => o[0] === p.get("cells")) ? p.get("cells") : "auto", hover: p.get("hover") === "dot" ? "dot" : "run" });
+    return true;
+  }
+
+  // ---------------------------------------------------------------- wiring
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => { if (S.model === +t.dataset.model) return; S.model = +t.dataset.model; S.paper = null; S.shown = null; go(); });
+  $("segLevel").querySelectorAll("button").forEach(b => b.onclick = () => { if (V().level === b.dataset.level) return; prepZoom(b.dataset.level); V().level = b.dataset.level; S.paper = null; S.shown = null; hideTip(); render(); });
+  $("segMech").querySelectorAll("button").forEach(b => b.onclick = () => { const v = V(); if (v.mech === b.dataset.mech) return; v.mech = b.dataset.mech; S.paper = null; render(v.level === "sorted"); });
+  $("segDetail").querySelectorAll("button").forEach(b => b.onclick = () => { V().detail = b.dataset.detail; render(); });
+  $("rowSl").oninput = e => { const v = V(); v.row = +e.target.value; S.paper = null; render(v.level === "sorted"); };
+  $("colSl").oninput = e => { const v = V(); v.col = +e.target.value; S.paper = null; render(v.level === "sorted"); };
+  let seedTimer = 0;
+  $("seed").oninput = e => { clearTimeout(seedTimer); seedTimer = setTimeout(() => { const x = Math.round(+e.target.value); if (x >= 0 && x <= 4294967295) { S.cfg[S.model].seed = x; S.paper = null; go(); } }, 450); };
+  $("newSeed").onclick = () => { S.cfg[S.model].seed = crypto.getRandomValues(new Uint32Array(1))[0]; S.paper = null; go(); };
+  window.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !exp()) return;
+    const v = V(), to = v.level === "run" ? "sorted" : v.level === "sorted" ? "grid" : null; if (!to) return;
+    prepZoom(to); v.level = to; S.shown = null; hideTip(); render();
+  });
+
+  let narrow = innerWidth < 640;
+  window.addEventListener("resize", () => { if ((innerWidth < 640) !== narrow) { narrow = !narrow; if (exp() && V().level === "sorted") { S.shown = null; render(); } } });
+
+  if (!readHash()) { S.paper = "fig2"; }
+  go();
+})();
+</script>
+</body>
+</html>

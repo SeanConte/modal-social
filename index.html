@@ -1236,7 +1236,7 @@ const MSV = (() => {
 
 
 
-  return { version: "0.31", dqOf, dzOf, DEFAULTS, AXES, CANON, DETAIL, resolve, detailIdx, PARAMS, PAPER, MECHS, TRIAL_MAX, makeRng, hash2, hash3, binomial, lgamma, normal, kList, kMax,
+  return { version: "0.32", dqOf, dzOf, DEFAULTS, AXES, CANON, DETAIL, resolve, detailIdx, PARAMS, PAPER, MECHS, TRIAL_MAX, makeRng, hash2, hash3, binomial, lgamma, normal, kList, kMax,
            validate, prepare, tradeGeo, blockCounts, evalRun, experiment, experimentPart, point, inspect, pointSpec, summarize, csvRuns, csvSummary,
            fmtVal, paramLabel, paramText, cellNote, curvePoints, GRID_TITLES, BOWTIE_LAYOUT, stepPath, kColor, colors: C,
            svg: { bowtie: svgBowtie, bowtieSplit: svgBowtieSplit, grid: svgGrid, map: svgMap, curves: svgCurves, curvesPaper: svgCurvesPaper, bars: svgBars, composite: svgComposite, run: svgRun, arms: svgArms } };
@@ -1889,7 +1889,7 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
 
   // ---------------------------------------------------------------- wiring
   document.querySelectorAll(".tab").forEach(t => t.onclick = () => { if (S.model === +t.dataset.model) return; S.model = +t.dataset.model; S.paper = null; S.shown = null; go(); });
-  $("segLevel").querySelectorAll("button").forEach(b => b.onclick = () => { if (V().level === b.dataset.level) return; prepZoom(b.dataset.level); V().level = b.dataset.level; S.paper = null; S.shown = null; hideTip(); render(); });
+  $("segLevel").querySelectorAll("button").forEach(b => b.onclick = () => { if (V().level === b.dataset.level) return; prepZoom(b.dataset.level); V().level = b.dataset.level; S.paper = null; S.shown = null; hideTip(); go(); });
   $("segMech").querySelectorAll("button").forEach(b => b.onclick = () => { const v = V(); if (v.mech === b.dataset.mech) return; v.mech = b.dataset.mech; S.paper = null; render(v.level === "sorted"); });
   $("segDetail").querySelectorAll("button").forEach(b => b.onclick = () => { V().detail = b.dataset.detail; render(); });
   $("segShade").querySelectorAll("button").forEach(b => b.onclick = () => { V().shade = b.dataset.shade; render(); });

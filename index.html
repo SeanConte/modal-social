@@ -53,7 +53,8 @@
   /* workspace */
   .levels { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 0 10px; }
   .controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px 28px; align-items: end; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 16px 10px; margin-bottom: 14px; }
-  .controls.griddet { grid-template-columns: auto 1fr; align-items: center; }
+  .controls.griddet { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+  .controls.griddet .hint { flex: 1 1 100%; }
   .sl .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.82rem; color: var(--ink-2); }
   .sl .top b { color: var(--ink); font-size: 0.98rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .sl input[type=range] { width: 100%; accent-color: var(--ink); margin: 6px 0 2px; }
@@ -68,6 +69,10 @@
   .figure { overflow: hidden; }
   .figure svg { display: block; width: 100%; height: auto; }
   .figure .ghost { position: absolute; pointer-events: none; z-index: 1; }
+  .figure .morph { position: absolute; pointer-events: none; z-index: 2; background: rgba(42,120,214,.16); border: 1px solid rgba(28,34,48,.45); }
+  .figure.lvl-sorted, .figure.lvl-run { padding-top: 46px; }
+  .figure .up { position: absolute; top: 10px; left: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; font-size: 0.8rem; border-radius: 6px; }
+  .actions .motion { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); cursor: pointer; }
   .figure .ghost svg { width: 100%; height: 100%; }
   .opts { display: flex; flex-wrap: wrap; gap: 4px; }
   .opts button { padding: 4px 9px; font-size: 0.8rem; border-radius: 6px; font-variant-numeric: tabular-nums; }
@@ -78,7 +83,16 @@
   .figure.lvl-grid [data-cell] { cursor: pointer; }
   .figure.lvl-grid [data-cell]:hover { stroke: var(--ink); stroke-width: 1.2; }
   .figure.lvl-sorted svg { cursor: crosshair; }
-  .tip { position: absolute; z-index: 5; pointer-events: none; background: var(--ink); color: #fff; font-size: 0.78rem; padding: 5px 8px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -130%); opacity: 0; }
+  .tip { position: absolute; z-index: 5; pointer-events: none; background: var(--ink); color: #fff; font-size: 0.78rem; line-height: 1.35; padding: 8px 10px; border-radius: 8px; max-width: 340px; opacity: 0; box-shadow: 0 6px 18px rgba(20,24,34,.18); transition: opacity .12s; }
+  .tip .tt-title { font-weight: 600; font-size: 0.82rem; margin-bottom: 4px; }
+  .tip .tt-title i, .tip dt i { font-family: var(--serif); }
+  .tip .tt-sub { font-weight: 400; color: #c3c9d4; }
+  .tip dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; }
+  .tip dt { color: #aeb6c3; white-space: nowrap; }
+  .figure.lvl-run text, .figure.lvl-grid text { pointer-events: none; }
+  .tip dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+  .tip .tt-note { margin: 6px 0 0; color: #dfe3ea; }
+  .tip .tt-hint { margin: 6px 0 0; color: #9fb7dc; font-size: 0.74rem; }
   .side { display: grid; gap: 12px; }
   .side h3 { font-family: var(--serif); font-size: 1.02rem; font-weight: 600; margin: 0 0 8px; }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -88,7 +102,8 @@
   .tile span { font-size: 0.75rem; color: var(--ink-2); }
   .kpick { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 10px; }
   .kpick button { width: 30px; padding: 3px 0; font-size: 0.78rem; border-radius: 5px; border-width: 2px; font-variant-numeric: tabular-nums; }
-  .kpick button[aria-pressed=true] { border-color: var(--ink); font-weight: 600; }
+  .kpick button[aria-pressed=true] { font-weight: 600; }
+  .tilehead { font-size: 0.78rem; color: var(--ink-2); margin: 0 0 6px; }
   .mini h4 { font-size: 0.8rem; font-weight: 600; color: var(--ink-3); margin: 0 0 2px; }
   .mini.cur h4 { color: var(--ink); }
   .mini svg { display: block; width: 100%; height: auto; }
@@ -166,7 +181,13 @@
     <div class="field">Detail <div class="seg" id="segDetail">
       <button type="button" data-detail="paper">4 &times; 4</button><button type="button" data-detail="medium">7 &times; 7</button><button type="button" data-detail="fine">13 &times; 13</button>
     </div></div>
-    <div class="hint">Every subfigure is part of the same experiment. Click one to open its sorted runs.</div>
+    <div class="field">Background <div class="seg" id="segShade">
+      <button type="button" data-shade="none">None</button><button type="button" data-shade="dq" title="Change in individual success: how much connecting changes each agent's chance of being data-lucky">Δ<i>q</i></button><button type="button" data-shade="dz" title="Change in unanimous failure: how much connecting changes the chance that no agent is data-lucky">Δ<i>z</i></button><button type="button" data-shade="both" title="Δq as shading, Δz as a band">Both</button><button type="button" data-shade="v0" title="Judgment variance in the empty network, q(1 − q) at k = 0">Var(<i>J</i>)</button>
+    </div></div>
+    <div class="field" id="viewField">Show <div class="seg" id="segGridView">
+      <button type="button" data-gv="cells">Subfigures</button><button type="button" data-gv="map" title="Each setting as a point, with the lines along which epsilon times the square root of t is constant">Map</button><button type="button" data-gv="curves" title="Every setting and level of connection placed by how much evidence an agent sees">Curves</button>
+    </div></div>
+    <div class="hint">Δ<i>q</i> and Δ<i>z</i> measure the change from the empty network to the complete one. Δ<i>q</i>: change in each agent's chance of being data-lucky. Δ<i>z</i>: change in the chance that no agent is data-lucky. With Both, the orange band runs from where the empty network's line leaves zero to where the complete network's line jumps: the runs that fail unanimously only when connected. Var(<i>J</i>): judgment variance in the empty network. Click a subfigure to open its sorted runs. Curves: an agent's chance of being data-lucky depends only on how much evidence it sees, so every setting and level of connection falls on one curve (one for each number of treatments in Model 2); the complete network sits √<i>N</i> times further along it than the empty network.</div>
   </div>
 
   <div class="main" id="main">
@@ -182,8 +203,8 @@
   <details class="about">
     <summary>How the experiments work</summary>
     <p>Each run draws one pool of trials and spreads it evenly over agents on a ring, one block per agent. At level <i>k</i>, an agent that shares observes the block assigned to it and those assigned to its <i>k</i> nearest neighbors on each side, until at the largest <i>k</i> everyone observes everything. An agent that trades observes the same number of trials at every <i>k</i>: an equal slice from the start of each block in its neighborhood, so neighbors&rsquo; samples overlap without growing.</p>
-    <p>Each run draws its trials once, and the experiment computes a fixed, fine grid of settings from them: 25 distances above 0.5 by 13 amounts of evidence in Model 1, and 13 numbers of variables by 13 spreads in Model 2. Smaller amounts of evidence use the first trials of each block, different success rates read the same trials (a trial succeeds when its random draw falls below the rate), and fewer variables means the first variables of the same set. Sliding between settings therefore changes only how the same evidence is read.</p>
-    <p>In Model 1 an agent is data-lucky when strictly more than half of its trials succeed. In Model 2 the success rates are 0.5 + &sigma;<i>Z</i>, with one normal draw <i>Z</i> per variable, and an agent is data-lucky when the best variable has the strictly highest success count in its sample. Social variance is the average variance of judgments within a run; modal variance is the variance, across runs, of the proportion of data-lucky agents. Binomial draws are exact, and every run can be replayed from the seed.</p>
+    <p>Each run draws its trials once, and the experiment computes a fixed, fine grid of settings from them: 25 distances above 0.5 by 13 amounts of evidence in Model 1, and 13 numbers of treatments by 13 spreads in Model 2. Smaller amounts of evidence use the first trials of each block, different success rates read the same trials (a trial succeeds when its random draw falls below the rate), and fewer treatments means the first treatments of the same set. Sliding between settings therefore changes only how the same evidence is read.</p>
+    <p>In Model 1 an agent is data-lucky when strictly more than half of its trials succeed. In Model 2 the success rates are 0.5 + &sigma;<i>Z</i>, with one normal draw <i>Z</i> per treatment, and an agent is data-lucky when the treatment with the most successes in its sample is the best one (ties go to the treatment listed first, which is unrelated to the rates). Social variance is the average variance of judgments within a run; modal variance is the variance, across runs, of the proportion of data-lucky agents. Binomial draws are exact, and every run can be replayed from the seed.</p>
   </details>
   <footer></footer>
 </div>
@@ -199,7 +220,7 @@
  *     each block (generate the largest, lop off the end);
  *   - different success rates use the same trials (a trial succeeds when its uniform
  *     draw falls below the rate), so rows of the grid differ only in the rate;
- *   - Model 2 rows use the first n variables of the same set;
+ *   - Model 2 rows use the first n treatments of the same set;
  *   - trading gives each agent equal slices from the start of the blocks in its
  *     neighbourhood, so it redistributes the same trials that sharing does.
  * Every block has its own random stream, hash(seed, run, block), so any run can be
@@ -266,16 +287,27 @@ const MSV = (() => {
   // ---------------------------------------------------------------- experiments
   const TRIAL_MAX = 256;
   let UBUF = new Float64Array(TRIAL_MAX), BAND = new Float64Array(32);                     // blocks up to this size are simulated trial by trial
-  const DEFAULTS = { model: 1, N: 24, runs: 1000, seed: 1, tv: 240 };
+  const DEFAULTS = { model: 1, N: 25, runs: 1000, seed: 15508290, tv: 1000 };
   const AXES = { 1: ["eps", "t"], 2: ["n", "sigma"] };
   // Every experiment computes the same fine grid of settings, so a setting's runs never depend on
-  // which part of the grid is on screen. The paper's 4 x 4 grids are every 8th value of the 25-value
-  // axis and every 4th value of the 13-value axis.
+  // which part of the grid is on screen. The steps are set by the community's size: with N = 25, the
+  // complete network sees 25 times the trials of an isolated agent, which puts its evidence 5 (= sqrt N)
+  // standard errors' worth further from a coin flip. So each column of the paper's 7 x 7 grids multiplies
+  // the trials by 5 (and each row of Model 1 divides epsilon by sqrt 5): the complete network in one
+  // column sees exactly what an isolated agent sees two columns to the right, and in Model 1
+  // epsilon*sqrt(t) is exactly constant along each diagonal.
+  const PER_AGENT = [1, 3, 5, 11, 25, 55, 125, 279, 625, 1397, 3125, 6987, 15625];   // odd; every other one a power of 5
   const CANON = {
-    1: N => ({ eps: Array.from({ length: 25 }, (_, i) => +(5e-4 * Math.pow(2, -i / 8)).toPrecision(4)),
-               t: Array.from({ length: 13 }, (_, j) => Math.max(1, Math.round(240000 * Math.pow(10, j / 4) / N)) * N) }),
+    // Model 1: epsilon falls by 5^(1/8) per row and the trials per agent rise about sqrt 5 per column, so in
+    // the paper's 7 x 7 grid (every 4th row, every 2nd column) dividing epsilon by sqrt 5 is offset by
+    // multiplying t by 5. Trials per agent are always odd, so no agent's evidence (its own block plus 2k
+    // neighbors' blocks) can split exactly evenly; with an odd N the complete network cannot tie either.
+    1: N => ({ eps: Array.from({ length: 25 }, (_, i) => +(0.04 * Math.pow(5, -i / 8)).toPrecision(4)),
+               t: PER_AGENT.map(m => N * m) }),
+    // Model 2: the spread rises by 5^(1/4) per column, so two columns of the 7 x 7 grid (a factor of 5 in
+    // sigma) match the complete network's 25-fold advantage in trials, through sigma*sqrt(t).
     2: () => ({ n: [2, 3, 4, 6, 8, 11, 16, 23, 32, 45, 64, 91, 128],
-               sigma: Array.from({ length: 13 }, (_, i) => +(0.01 * Math.pow(2, i / 4)).toPrecision(4)) })
+               sigma: Array.from({ length: 13 }, (_, i) => +(0.16 * Math.pow(5, (i - 12) / 4)).toPrecision(4)) })
   };
   // Which rows and columns of the canonical grid to show, by level of detail.
   const DETAIL = {
@@ -313,9 +345,9 @@ const MSV = (() => {
       list("eps", x => x > -0.5 && x < 0.5, "Each distance above 0.5 must be between -0.5 and 0.5.");
       list("t", x => Number.isInteger(x) && x > 0 && x % s.N === 0 && x <= 2e10, `Each total number of trials must be a positive multiple of the number of agents (${s.N}), at most 20 billion.`);
     } else {
-      list("n", x => Number.isInteger(x) && x >= 2 && x <= 512, "Each number of variables must be a whole number from 2 to 512.");
+      list("n", x => Number.isInteger(x) && x >= 2 && x <= 512, "Each number of treatments must be a whole number from 2 to 512.");
       list("sigma", x => x > 0 && x <= 2, "Each spread must be above 0 and at most 2.");
-      if (!(Number.isInteger(s.tv) && s.tv > 0 && s.tv % s.N === 0 && s.tv / s.N <= 1e8)) e.push(`Trials per variable must be a positive multiple of the number of agents (${s.N}).`);
+      if (!(Number.isInteger(s.tv) && s.tv > 0 && s.tv % s.N === 0 && s.tv / s.N <= 1e8)) e.push(`Trials per treatment must be a positive multiple of the number of agents (${s.N}).`);
     }
     return e;
   }
@@ -523,7 +555,7 @@ const MSV = (() => {
     }
     const b = bSizes[0], si = idx.share[0];
     for (let ci = 0; ci < nC; ci++) {
-      // counts for every variable, k and mechanism at this column
+      // counts for every treatment, k and mechanism at this column
       for (let v = 0; v < nMax; v++) {
         const q = B.pos[v * nC + ci], off = v * N, vb = v * N * stride + q * Lmax;
         let tot = 0;
@@ -556,10 +588,10 @@ const MSV = (() => {
           const nn = v + 1;
           if (!B.isRow[nn]) continue;
           const best = B.best[nn], bo = best * N; let L1 = 0;
-          for (let i = 0; i < N; i++) if (CN[bo + i] > (t1i[i] === best ? t2[i] : t1[i])) L1++;
+          for (let i = 0; i < N; i++) if (t1i[i] === best) L1++;      // the pick (first among tied leaders) is the best
           B.lucky[nn] = L1;
           if (det && ci === detail.col && rows[detail.row] === nn) {
-            det[mech][k] = Array.from({ length: N }, (_, i) => { const rival = t1i[i] === best ? t2[i] : t1[i]; return { c: CN[bo + i], rival, n, lucky: CN[bo + i] > rival }; });
+            det[mech][k] = Array.from({ length: N }, (_, i) => { const rival = t1i[i] === best ? t2[i] : t1[i]; return { c: CN[bo + i], rival, n, lucky: t1i[i] === best }; });
             (det.arms || (det.arms = { share: [], trade: [] }))[mech][k] = { n, counts: Float64Array.from(CN.subarray(0, nn * N)) };
           }
         }
@@ -653,7 +685,7 @@ const MSV = (() => {
     const dy = o.base === "middle" ? "0.35em" : o.base === "hanging" ? "0.75em" : null;
     const a = Object.entries({ x: fmt(x, 2), y: fmt(y, 2), dy, "font-size": o.size || 9, fill: o.fill || C.ink2,
       "text-anchor": o.anchor || "start", "font-style": o.italic ? "italic" : null,
-      "font-weight": o.bold ? "bold" : null, transform: o.rot ? `rotate(${o.rot} ${fmt(x, 2)} ${fmt(y, 2)})` : null })
+      "font-weight": o.bold ? "bold" : null, stroke: o.halo ? "#fff" : null, "stroke-width": o.halo ? 1.6 : null, "stroke-opacity": o.halo ? 0.85 : null, "paint-order": o.halo ? "stroke" : null, transform: o.rot ? `rotate(${o.rot} ${fmt(x, 2)} ${fmt(y, 2)})` : null })
       .filter(([, v]) => v !== null).map(([k, v]) => `${k}="${v}"`).join(" ");
     return `<text ${a}>${o.raw ? s : esc(s)}</text>`;
   }
@@ -701,43 +733,318 @@ const MSV = (() => {
     }
     return g;
   }
+  // The paper's sorted-runs figure with its decomposition beside it: on the right, one row per level of
+  // connection, with the judgment variance drawn as a bar split into its social (within-run) and modal
+  // (across-run) parts on a common scale from 0 to 0.25, the largest Var(J) a binary judgment can have, and
+  // the numbers behind it. The rows' color swatches double as the legend for k.
+  function svgBowtieSplit(sum, spec, o = {}) {
+    const W = o.width || 453.6, H = o.height || 250, L = 38, B = 32, T = 24, font = o.font || "serif", fs = 7;
+    const w = 190, h = H - T - B, km = sum.length - 1, rh = h / (km + 1);
+    let g = bowtiePanel(L, T, w, h, sum, spec.N, { xticks: [0, 0.5, 1].map(f => Math.round(f * spec.runs)) });
+    g += txt(L + w / 2, H - 5, "Runs, ordered by number of data-lucky agents", { anchor: "middle", size: 8, fill: C.ink });
+    g += txt(10, T + h / 2, "Number of data-lucky agents", { anchor: "middle", rot: -90, size: 8, fill: C.ink });
+    const sx = L + w + 18, bx = sx + 24, bw = 58, BX = v => bx + v / 0.25 * bw, ncol = [bx + bw + 30, bx + bw + 59, bx + bw + 88, bx + bw + 117];
+    g += txt(sx + 9, T - 8, it("k"), { anchor: "middle", size: fs, fill: C.ink, raw: true });
+    g += `<rect x="${fmt(bx, 2)}" y="${fmt(T - 13, 2)}" width="5" height="5" fill="${C.sv}"/>` + txt(bx + 7, T - 8, "social", { size: fs, fill: C.ink });
+    g += `<rect x="${fmt(bx + 31, 2)}" y="${fmt(T - 13, 2)}" width="5" height="5" fill="${C.mv}"/>` + txt(bx + 38, T - 8, "modal", { size: fs, fill: C.ink });
+    [it("q"), "SV", "MV", `Var(${it("J")})`].forEach((lab, i) => { g += txt(ncol[i], T - 8, lab, { anchor: "end", size: fs, fill: C.ink, raw: true }); });
+    g += `<line x1="${fmt(BX(0.25), 2)}" x2="${fmt(BX(0.25), 2)}" y1="${fmt(T, 2)}" y2="${fmt(T + h, 2)}" stroke="${C.grid}" stroke-width="0.6"/>`;
+    g += `<line x1="${fmt(bx, 2)}" x2="${fmt(bx, 2)}" y1="${fmt(T, 2)}" y2="${fmt(T + h, 2)}" stroke="${C.ink3}" stroke-width="0.6"/>`;
+    sum.forEach((r, k) => {
+      const yc = T + (k + 0.5) * rh, bh = Math.min(rh * 0.66, 9), y = yc - bh / 2;
+      g += `<rect x="${fmt(sx, 2)}" y="${fmt(yc - 3, 2)}" width="6" height="6" fill="${kColor(k, km)}"/>`;
+      g += txt(sx + 9, yc, String(k), { base: "middle", size: fs });
+      if (r.SV > 0) g += `<rect x="${fmt(bx, 2)}" y="${fmt(y, 2)}" width="${fmt(BX(r.SV) - bx, 2)}" height="${fmt(bh, 2)}" fill="${C.sv}"/>`;
+      g += `<rect x="${fmt(BX(r.SV), 2)}" y="${fmt(y, 2)}" width="${fmt(BX(r.SV + r.MV) - BX(r.SV), 2)}" height="${fmt(bh, 2)}" fill="${C.mv}"/>`;
+      [r.q, r.SV, r.MV, r.Var].forEach((v, i) => { g += txt(ncol[i], yc, v.toFixed(3), { anchor: "end", base: "middle", size: fs }); });
+    });
+    g += txt(bx, T + h + 3, "0", { anchor: "middle", base: "hanging", size: fs }) + txt(BX(0.25), T + h + 3, "0.25", { anchor: "middle", base: "hanging", size: fs });
+    g += txt(bx + bw / 2, H - 5, `Var(${it("J")})`, { anchor: "middle", size: 8, fill: C.ink, raw: true });
+    return wrap(W, H, font, g);
+  }
   function svgBowtie(sum, spec, o = {}) {
     const W = o.width || 453.6, H = o.height || 225, L = 42, B = 34, T = 10, Rm = 44, font = o.font || "serif";
     const w = W - L - Rm, h = H - T - B;
-    let g = bowtiePanel(L, T, w, h, sum, spec.N, { xticks: [0, 250, 500, 750, 1000].filter(v => v <= spec.runs).concat(spec.runs % 250 ? [spec.runs] : []) });
+    let g = bowtiePanel(L, T, w, h, sum, spec.N, { xticks: [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(f * spec.runs)) });
     g += txt(L + w / 2, H - 6, "Runs, ordered by number of data-lucky agents", { anchor: "middle", size: 9, fill: C.ink });
     g += txt(12, T + h / 2, "Number of data-lucky agents", { anchor: "middle", rot: -90, size: 9, fill: C.ink });
     g += kLegend(W - Rm + 14, T + 14, h - 14, sum.length - 1);
     return wrap(W, H, font, g);
   }
+  // What connecting does at a setting, measured from its runs, from the empty network to the complete one:
+  // dq is the change in individual success (the proportion of data-lucky agents, q), and dz is the change in
+  // unanimous failure (the share of runs in which no agent is data-lucky, z).
+  const dqOf = sum => sum[sum.length - 1].q - sum[0].q, dzOf = sum => sum[sum.length - 1].pNone - sum[0].pNone;
+  const DZ_FILL = "#f7c3a8";
+  const SHADE = { dq: { of: dqOf, to: "#9cc3f0", name: "Δ" + it("q") }, dz: { of: dzOf, to: "#f5b08e", name: "Δ" + it("z") },
+    v0: { of: sum => sum[0].Var, to: "#c4b3e3", name: "Var(" + it("J") + ")" } };
   function svgGrid(cells, rows, cols, o = {}) {
-    // cells[i][j] = {sum, spec, note}
-    const W = o.width || 453.6, H = o.height || 430, L = 50, B = 34, T = 16, Rm = 40, gx = 9, gy = 14, font = o.font || "serif";
+    // cells[i][j] = {sum, spec, note}; o.shade = "dq" or "dz" tints each subfigure by that quantity
+    const W = o.width || 453.6, H = o.height || 430, L = 50, B = 34, T = o.colSub ? 25 : 16, Rm = 40, gx = 9, gy = 14, font = o.font || "serif";
     const cw = (W - L - Rm - gx * (cols.length - 1)) / cols.length, ch = (H - T - B - gy * (rows.length - 1)) / rows.length;
+    const both = o.shade === "both", sh = o.shade && SHADE[both ? "dq" : o.shade], vals = sh ? cells.flat().map(c => sh.of(c.sum)) : [];
+    const smax = sh ? Math.max(0.1, Math.ceil(Math.max(...vals) * 10 - 1e-9) / 10) : 1, tint = v => lerpHex("#ffffff", sh.to, Math.max(0, Math.min(1, v / smax)));
+    // With both, dz is drawn where it lives in the figure: a solid band behind the lines, from where the empty
+    // network's line leaves zero to where the complete network's line jumps.
     let g = "";
     rows.forEach((rv, i) => cols.forEach((cv, j) => {
       const c = cells[i][j], x0 = L + j * (cw + gx), y0 = T + i * (ch + gy), N = c.spec.N;
-      g += bowtiePanel(x0, y0, cw, ch, c.sum, N, { lw: 0.6, tick: 6, yticks: [0, N / 2, N].map(Math.round), yLabels: j === 0,
+      if (sh) g += `<rect x="${fmt(x0, 2)}" y="${fmt(y0, 2)}" width="${fmt(cw, 2)}" height="${fmt(ch, 2)}" fill="${tint(sh.of(c.sum))}"/>`;
+      if (both) {
+        const z0 = c.sum[0].pNone, z1 = c.sum[c.sum.length - 1].pNone, a = Math.min(z0, z1), b = Math.max(z0, z1);
+        if (b > a) g += `<rect x="${fmt(x0 + cw * a, 2)}" y="${fmt(y0, 2)}" width="${fmt(cw * (b - a), 2)}" height="${fmt(ch, 2)}" fill="${DZ_FILL}"/>`;
+      }
+      g += bowtiePanel(x0, y0, cw, ch, c.sum, N, { lw: 0.6, tick: 6, yticks: N % 2 ? [0, N] : [0, N / 2, N], yLabels: j === 0,
         xticks: [0, Math.round(c.spec.runs / 2), c.spec.runs], xLabels: i === rows.length - 1 && !o.compact, edge: true, maxPts: o.maxPts });
       const R = c.spec.runs, leftHigh = c.sum.some(r => r.sorted[Math.floor(0.3 * (R - 1))] > 0.55 * N);
-      if (o.compact) { /* too small for labels */ }
-      else if (leftHigh) {        // lines crowd the top left, so label the bottom right
-        g += txt(x0 + cw - 2, y0 + ch - (c.note ? 11 : 3), `(${i + 1},${j + 1})`, { anchor: "end", size: 6, fill: C.ink3 });
-        if (c.note) g += txt(x0 + cw - 2, y0 + ch - 3, c.note, { anchor: "end", size: 6, fill: C.ink3, raw: true });
-      } else {
-        g += txt(x0 + 3, y0 + 8, `(${i + 1},${j + 1})`, { size: 6, fill: C.ink3 });
-        if (c.note) g += txt(x0 + 3, y0 + 16, c.note, { size: 6, fill: C.ink3, raw: true });
+      // o.labels picks what each subfigure reports: "note" (epsilon*sqrt(t) in Model 1), "dq", "dz", "v0" (Var(J) at k = 0)
+      const lines = (o.labels || []).map(l => l === "note" ? c.note : l === "dq" ? `Δ${it("q")} ${dqOf(c.sum).toFixed(2)}` : l === "dz" ? `Δ${it("z")} ${dzOf(c.sum).toFixed(2)}` : l === "v0" ? `Var ${c.sum[0].Var.toFixed(2)}` : null).filter(Boolean);
+      if (lines.length && cw >= 40) {
+        if (leftHigh)              // lines crowd the top left, so label the bottom right
+          lines.forEach((l, n) => { g += txt(x0 + cw - 2, y0 + ch - 3 - 8 * (lines.length - 1 - n), l, { anchor: "end", size: 6, fill: C.ink2, raw: true, halo: true }); });
+        else lines.forEach((l, n) => { g += txt(x0 + 3, y0 + 8 + 8 * n, l, { size: 6, fill: C.ink2, raw: true, halo: true }); });
       }
       g += `<rect x="${fmt(x0, 2)}" y="${fmt(y0, 2)}" width="${fmt(cw, 2)}" height="${fmt(ch, 2)}" fill="#fff" fill-opacity="0" data-cell="${i},${j}"/>`;
-      if (i === 0 && (!o.compact || j % 2 === 0)) g += txt(x0 + cw / 2, T - 5, o.colLabel(cv), { anchor: "middle", size: o.compact ? 6.5 : 7.5, fill: C.ink, raw: true });
-      if (j === 0 && (!o.compact || i % 2 === 0)) g += txt(L - 22, y0 + ch / 2, o.rowLabel(rv), { anchor: "middle", rot: -90, size: o.compact ? 6.5 : 7.5, fill: C.ink, raw: true });
+      if (i === 0 && (!o.compact || cols.length <= 9 || j % 2 === 0)) {
+        g += txt(x0 + cw / 2, T - (o.colSub ? 12 : 5), o.colLabel(cv), { anchor: "middle", size: o.compact ? 6.5 : 7.5, fill: C.ink, raw: true });
+        if (o.colSub) g += txt(x0 + cw / 2, T - 4, o.colSub(cv), { anchor: "middle", size: cols.length > 5 ? 5.4 : 6.2, fill: C.ink2, raw: true });
+      }
+      if (j === 0 && (!o.compact || rows.length <= 9 || i % 2 === 0)) g += txt(L - 22, y0 + ch / 2, o.rowLabel(rv), { anchor: "middle", rot: -90, size: o.compact ? 6.5 : 7.5, fill: C.ink, raw: true });
     }));
     const right = L + cols.length * cw + (cols.length - 1) * gx;
     g += txt((L + right) / 2, H - 5, o.colTitle, { anchor: "middle", size: 8.5, fill: C.ink, raw: true });
     g += txt(9, T + (H - T - B) / 2, o.rowTitle, { anchor: "middle", rot: -90, size: 8.5, fill: C.ink, raw: true });
-    g += kLegend(right + 14, T + (H - T - B) * 0.25, (H - T - B) * 0.5, cells[0][0].sum.length - 1);
+    const ph = H - T - B;
+    if (!sh) g += kLegend(right + 14, T + ph * 0.25, ph * 0.5, cells[0][0].sum.length - 1);
+    else {
+      g += kLegend(right + 14, T + ph * 0.08, ph * 0.46, cells[0][0].sum.length - 1);
+      const ly = T + ph * 0.66, lh = ph * 0.3, steps = 24;
+      g += txt(right + 18, ly - 5, sh.name, { anchor: "middle", size: 7.5, fill: C.ink, raw: true });
+      for (let s2 = 0; s2 < steps; s2++) g += `<rect x="${fmt(right + 14, 2)}" y="${fmt(ly + lh - (s2 + 1) * lh / steps, 2)}" width="8" height="${fmt(lh / steps + 0.2, 2)}" fill="${tint((s2 + 0.5) / steps * smax)}"/>`;
+      g += `<rect x="${fmt(right + 14, 2)}" y="${fmt(ly, 2)}" width="8" height="${fmt(lh, 2)}" fill="none" stroke="${C.ink3}" stroke-width="0.4"/>`;
+      g += txt(right + 25, ly + lh, "0", { base: "middle", size: 7 }) + txt(right + 25, ly, smax.toFixed(1), { base: "middle", size: 7 });
+      if (both) {
+        const hy = ly + lh + 16;
+        g += `<rect x="${fmt(right + 14, 2)}" y="${fmt(hy, 2)}" width="8" height="12" fill="${DZ_FILL}" stroke="${C.ink3}" stroke-width="0.4"/>`;
+        g += txt(right + 18, hy + 22, "Δ" + it("z"), { anchor: "middle", size: 7.5, fill: C.ink, raw: true });
+      }
+    }
     return wrap(W, H, font, g);
   }
+  // The grid's settings as points on log axes (Model 1: trials per agent across, epsilon up), with the
+  // lines of constant epsilon*sqrt(t) on which equivalent settings lie. Each point is a subfigure of the grid.
+  function svgMap(cells, rows, cols, o = {}) {
+    const W = o.width || 560, H = o.height || 430, L = 64, R = 78, T = 18, B = 44, font = o.font || "serif";
+    const N = cells[0][0].spec.N, ms = cols.map(t => t / N), w = W - L - R, h = H - T - B;
+    const lx = Math.log(ms[0]), hx = Math.log(ms[ms.length - 1]), ly = Math.log(rows[rows.length - 1]), hy = Math.log(rows[0]);
+    const px = (hx - lx) / Math.max(1, ms.length - 1) * 0.5, py = (hy - ly) / Math.max(1, rows.length - 1) * 0.5;
+    const X = m => L + (Math.log(m) - lx + px) / (hx - lx + 2 * px) * w, Y = e => T + h - (Math.log(e) - ly + py) / (hy - ly + 2 * py) * h;
+    const sh = o.shade && o.shade !== "none" ? SHADE[o.shade === "both" ? "dq" : o.shade] : null;
+    const vals = sh ? cells.flat().map(c => sh.of(c.sum)) : [], smax = sh ? Math.max(0.1, Math.ceil(Math.max(...vals) * 10 - 1e-9) / 10) : 1;
+    let g = `<defs><clipPath id="mapClip"><rect x="${fmt(L, 2)}" y="${fmt(T, 2)}" width="${fmt(w, 2)}" height="${fmt(h, 2)}"/></clipPath></defs>`;
+    g += `<rect x="${fmt(L, 2)}" y="${fmt(T, 2)}" width="${fmt(w, 2)}" height="${fmt(h, 2)}" fill="#fff" stroke="${C.ink2}" stroke-width="0.6"/>`;
+    ms.forEach(m => { g += `<line x1="${fmt(X(m), 2)}" x2="${fmt(X(m), 2)}" y1="${fmt(T + h, 2)}" y2="${fmt(T + h + 3, 2)}" stroke="${C.ink2}" stroke-width="0.6"/>` + txt(X(m), T + h + 6, m.toLocaleString("en-US"), { anchor: "middle", base: "hanging", size: 7.5 }); });
+    rows.forEach(e => { g += `<line x1="${fmt(L - 3, 2)}" x2="${fmt(L, 2)}" y1="${fmt(Y(e), 2)}" y2="${fmt(Y(e), 2)}" stroke="${C.ink2}" stroke-width="0.6"/>` + txt(L - 5, Y(e), fmtVal(e, true), { anchor: "end", base: "middle", size: 7.5, raw: true }); });
+    g += txt(L + w / 2, H - 6, "Trials per agent (log scale)", { anchor: "middle", size: 8.5, fill: C.ink });
+    g += txt(14, T + h / 2, `${it("ε")} (log scale)`, { anchor: "middle", rot: -90, size: 8.5, fill: C.ink, raw: true });
+    // lines of constant epsilon*sqrt(t), one through each point of the first column and the top row
+    const levels = [], add = c => { if (!levels.some(x => Math.abs(Math.log(x / c)) < 0.02)) levels.push(c); };
+    rows.forEach(e => add(e * Math.sqrt(cols[0])));
+    cols.forEach(t => add(rows[0] * Math.sqrt(t)));
+    let lines = "";
+    for (const c of levels) {
+      const yAt = m => Y(c / Math.sqrt(N * m)), m0 = Math.exp(lx - px), m1 = Math.exp(hx + px);
+      const seg = `x1="${fmt(X(m0), 2)}" y1="${fmt(yAt(m0), 2)}" x2="${fmt(X(m1), 2)}" y2="${fmt(yAt(m1), 2)}"`;
+      lines += `<line ${seg} stroke="${C.ink3}" stroke-width="0.5" stroke-dasharray="3 2" data-lvis="${c}"/><line ${seg} stroke="#000" stroke-opacity="0" stroke-width="7" data-level="${c}"/>`;
+      const ye = yAt(m1);
+      if (ye >= T - 1 && ye <= T + h + 1) g += txt(L + w + 4, ye, `${it("ε")}√${it("t")} = ${c < 1 ? c.toPrecision(2) : c.toFixed(1)}`, { base: "middle", size: 6.5, fill: C.ink3, raw: true });
+    }
+    g += `<g clip-path="url(#mapClip)">${lines}</g>`;
+    cells.forEach((row, i) => row.forEach((c, j) => {
+      const fill = sh ? lerpHex("#ffffff", sh.to, Math.max(0, Math.min(1, sh.of(c.sum) / smax))) : "#d6dde8";
+      g += `<circle cx="${fmt(X(ms[j]), 2)}" cy="${fmt(Y(rows[i]), 2)}" r="${o.r || 6}" fill="${fill}" stroke="${C.ink}" stroke-width="0.8" data-dot="${i},${j}" data-x="${(rows[i] * Math.sqrt(cols[j])).toPrecision(5)}"/>`;
+    }));
+    return wrap(W, H, font, g);
+  }
+  // ---------------------------------------------------------------- curves: every setting and network on one axis
+  // An agent's chance of being data-lucky depends only on how much evidence it sees, measured against the noise:
+  // x = 2*eps*sqrt(m) in Model 1 and 2*sigma*sqrt(m) in Model 2, for an agent who sees m trials (of each
+  // treatment). So every setting and every level of k falls on one curve (one per number of treatments in
+  // Model 2). Connecting moves a community's agents along that curve: the complete network sees N times the
+  // trials of an isolated agent, sqrt(N) times as far along x. How the failures are arranged (social or
+  // modal) is what the overlap decides.
+  function curvePoints(cells, model) {
+    const pts = [];
+    cells.forEach((row, a) => row.forEach((c, b) => {
+      const sp = c.spec, N = sp.N, blk = (model === 1 ? sp.t : sp.tv) / N, d = model === 1 ? Math.abs(sp.eps) : sp.sigma;
+      c.sum.forEach((x, k) => { const m = Math.min(2 * k + 1, N) * blk; pts.push({ a, b, k, x: 2 * d * Math.sqrt(m), m, q: x.q, V: x.Var, SV: x.SV, MV: x.MV, z: x.pNone, n: sp.n }); });
+    }));
+    return pts;
+  }
+  const PhiE = z => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+  function svgCurves(cells, rows, cols, o = {}) {
+    const model = o.model, N = cells[0][0].spec.N, km = cells[0][0].sum.length - 1, [sa, sb] = o.sel || [0, 0], font = o.font || "serif";
+    const W = 800, H = 420, L = 48, T = 30, w = 448, hA = 178, gapAB = 44, hB = 128, RX = 572, RW = 212;
+    const pts = curvePoints(cells, model), sel = pts.filter(p => p.a === sa && p.b === sb).sort((p, q) => p.k - q.k);
+    const xs = pts.map(p => p.x).filter(x => x > 0), lo = Math.log10(Math.min(...xs)) - 0.08, hi = Math.log10(Math.max(...xs)) + 0.08;
+    const X = x => L + (Math.log10(x) - lo) / (hi - lo) * w, YA = q => T + hA - q * hA, TB = T + hA + gapAB, YB = v => TB + hB - (v / 0.25) * hB;
+    const selN = model === 2 ? cells[sa][sb].spec.n : null;
+    const col = p => model === 2 && p.a !== sa ? "#b9bec8" : kColor(p.k, km);
+    const P = (x, y) => `${fmt(x, 2)},${fmt(y, 2)}`;
+    let g = "";
+    // axes and gridlines for both panels
+    const decades = []; for (let e = Math.ceil(lo); e <= Math.floor(hi); e++) decades.push(e);
+    const frame = (y0, h, ticks, lab) => {
+      let f = "";
+      for (const [v, yy] of ticks) f += `<line x1="${fmt(L, 2)}" x2="${fmt(L + w, 2)}" y1="${fmt(yy, 2)}" y2="${fmt(yy, 2)}" stroke="${C.grid}" stroke-width="0.5"/>` + txt(L - 4, yy, lab(v), { anchor: "end", base: "middle", size: 7.5 });
+      for (const e of decades) f += `<line x1="${fmt(X(10 ** e), 2)}" x2="${fmt(X(10 ** e), 2)}" y1="${fmt(y0, 2)}" y2="${fmt(y0 + h, 2)}" stroke="${C.grid}" stroke-width="0.5"/>`;
+      return f + `<rect x="${fmt(L, 2)}" y="${fmt(y0, 2)}" width="${fmt(w, 2)}" height="${fmt(h, 2)}" fill="none" stroke="${C.ink2}" stroke-width="0.6"/>`;
+    };
+    g += frame(T, hA, [0, 0.25, 0.5, 0.75, 1].map(v => [v, YA(v)]), v => String(v));
+    g += frame(TB, hB, [0, 0.125, 0.25].map(v => [v, YB(v)]), v => String(v));
+    for (const e of decades) g += txt(X(10 ** e), TB + hB + 4, String(+(10 ** e).toPrecision(1)), { anchor: "middle", base: "hanging", size: 7.5 });
+    g += txt(L, T - 9, `Each agent's chance of being data-lucky, ${it("q")}`, { size: 9, fill: C.ink, raw: true, bold: true });
+    g += txt(L, TB - 9, `Judgment variance, Var(${it("J")}) = ${it("q")}(1 − ${it("q")})`, { size: 9, fill: C.ink, raw: true, bold: true });
+    g += txt(L + w / 2, TB + hB + 24, model === 1 ? `How far an agent's evidence sits from a coin flip, 2${it("ε")}√${it("m")}, for ${it("m")} trials seen (log scale)`
+      : `How far apart an agent's evidence can tell the treatments, 2${it("σ")}√${it("m")}, for ${it("m")} trials of each treatment (log scale)`, { anchor: "middle", size: 8.5, fill: C.ink, raw: true });
+    // what an agent gets with no useful evidence
+    const floor = model === 1 ? 0.5 : 1 / selN;
+    g += `<line x1="${fmt(L, 2)}" x2="${fmt(L + w, 2)}" y1="${fmt(YA(floor), 2)}" y2="${fmt(YA(floor), 2)}" stroke="${C.ink3}" stroke-width="0.6" stroke-dasharray="2 2"/>`;
+    g += txt(L + w - 4, YA(floor) + 9, model === 1 ? "evidence says nothing: ½" : `blind guess: 1/${it("n")} = ${fmtVal(floor, false)}`, { anchor: "end", size: 7, fill: C.ink3, raw: true, halo: true });
+    g += `<line x1="${fmt(L, 2)}" x2="${fmt(L + w, 2)}" y1="${fmt(YB(0.25), 2)}" y2="${fmt(YB(0.25), 2)}" stroke="${C.ink3}" stroke-width="0.6" stroke-dasharray="2 2"/>`;
+    g += txt(L + w - 4, YB(0.25) + 9, `largest when ${it("q")} = ½`, { anchor: "end", size: 7, fill: C.ink3, raw: true, halo: true });
+    // theory where there is a simple formula
+    const theory = model === 1 ? (x => PhiE(x)) : (cells.some(r => r[0].spec.n === 2) ? (x => 0.5 + Math.atan(x) / Math.PI) : null);
+    if (theory) {
+      let d = ""; for (let i = 0; i <= 120; i++) { const x = 10 ** (lo + (hi - lo) * i / 120); d += (i ? "L" : "M") + P(X(x), YA(theory(x))); }
+      g += `<path d="${d}" fill="none" stroke="${C.ink3}" stroke-width="0.8" stroke-dasharray="4 2"/>`;
+      d = ""; for (let i = 0; i <= 120; i++) { const x = 10 ** (lo + (hi - lo) * i / 120), q = theory(x); d += (i ? "L" : "M") + P(X(x), YB(q * (1 - q))); }
+      g += `<path d="${d}" fill="none" stroke="${C.ink3}" stroke-width="0.8" stroke-dasharray="4 2"/>`;
+    }
+    // every setting and level of k as a point; the selected row (Model 2) on top
+    const order = pts.slice().sort((p, q) => (p.a === sa) - (q.a === sa));
+    for (const p of order) {
+      const c = col(p), op = model === 2 && p.a !== sa ? 0.5 : 0.7;
+      g += `<circle cx="${fmt(X(p.x), 2)}" cy="${fmt(YA(p.q), 2)}" r="1.8" fill="${c}" fill-opacity="${op}" stroke="transparent" stroke-width="2.5" data-cd="${p.a},${p.b},${p.k}"/>`;
+      g += `<circle cx="${fmt(X(p.x), 2)}" cy="${fmt(YB(p.V), 2)}" r="1.8" fill="${c}" fill-opacity="${op}" stroke="transparent" stroke-width="2.5" data-cd="${p.a},${p.b},${p.k}"/>`;
+    }
+    g += `<g pointer-events="none">`;
+    if (theory) {                                              // say what the dashed line is
+      let xf = 10 ** (lo + (hi - lo) * 0.62);
+      if (model === 1) { let a = lo, b = hi; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (theory(10 ** m) < 0.7) a = m; else b = m; } xf = 10 ** a; }
+      g += model === 1 ? txt(X(xf) + 6, YA(theory(xf)) + 3, "normal approximation", { size: 7, fill: C.ink3, halo: true })
+                       : txt(X(xf) - 4, YA(theory(xf)) - 5, `${it("n")} = 2, formula`, { anchor: "end", size: 7, fill: C.ink3, raw: true, halo: true });
+    }
+    if (model === 2) {                                         // name the selected curve where it crosses one half, and the last one at its end
+      const rp = pts.filter(p => p.a === sa).sort((p, q) => p.x - q.x); let at = rp[rp.length - 1];
+      for (let i = 1; i < rp.length; i++) if (rp[i - 1].q < 0.5 && rp[i].q >= 0.5) { at = rp[i]; break; }
+      g += txt(X(at.x) - 4, YA(at.q) - 5, `${it("n")} = ${selN}`, { anchor: "end", size: 8, fill: C.ink, raw: true, halo: true, bold: true });
+      const lastA = rows.length - 1;
+      if (lastA !== sa) { const rl = pts.filter(p => p.a === lastA).sort((p, q) => p.x - q.x), e = rl[rl.length - 1];
+        g += txt(X(e.x), YA(e.q) + 10, `${it("n")} = ${rows[lastA]}`, { anchor: "end", size: 7, fill: C.ink3, raw: true, halo: true }); }
+    }
+    // the selected setting: its 13 networks, from the empty network to the complete one
+    const s0 = sel[0], s1 = sel[sel.length - 1];
+    g += `<path d="M${sel.map(p => P(X(p.x), YA(p.q))).join("L")}" fill="none" stroke="${C.ink}" stroke-width="0.9"/>`;
+    g += `<line x1="${fmt(X(s0.x), 2)}" x2="${fmt(X(s1.x), 2)}" y1="${fmt(YA(s0.q), 2)}" y2="${fmt(YA(s0.q), 2)}" stroke="${C.ink}" stroke-width="0.6" stroke-dasharray="2 2"/>`;
+    g += `<line x1="${fmt(X(s1.x), 2)}" x2="${fmt(X(s1.x), 2)}" y1="${fmt(YA(s0.q), 2)}" y2="${fmt(YA(s1.q), 2)}" stroke="${C.sv}" stroke-width="1.6"/>`;
+    g += txt(X(s1.x) + 4, (YA(s0.q) + YA(s1.q)) / 2, `Δ${it("q")} = ${fmt(s1.q - s0.q, 2)}`, { base: "middle", size: 8, fill: C.sv, raw: true, halo: true, bold: true });
+    g += txt((X(s0.x) + X(s1.x)) / 2, YA(s0.q) + (s1.q > s0.q ? 9 : -4), `×${+Math.sqrt(N).toPrecision(3)}`, { anchor: "middle", size: 7, fill: C.ink, halo: true });
+    for (const [p, lab] of [[s0, "empty"], [s1, "complete"]]) {
+      g += `<circle cx="${fmt(X(p.x), 2)}" cy="${fmt(YA(p.q), 2)}" r="3.6" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`;
+      g += `<circle cx="${fmt(X(p.x), 2)}" cy="${fmt(YB(p.V), 2)}" r="3.6" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`;
+      g += txt(X(p.x), YA(p.q) - 7, lab, { anchor: "middle", size: 7, fill: C.ink, halo: true });
+    }
+    // its judgment variance, split into social (below) and modal (above)
+    const svLine = sel.map(p => P(X(p.x), YB(p.SV))).join("L"), vLine = sel.map(p => P(X(p.x), YB(p.V))).join("L");
+    g += `<path d="M${P(X(s0.x), YB(0))}L${svLine}L${P(X(s1.x), YB(0))}Z" fill="${C.sv}" fill-opacity="0.22"/>`;
+    g += `<path d="M${svLine}L${sel.slice().reverse().map(p => P(X(p.x), YB(p.V))).join("L")}Z" fill="${C.mv}" fill-opacity="0.22"/>`;
+    g += `<path d="M${vLine}" fill="none" stroke="${C.ink}" stroke-width="0.9"/>`;
+    g += txt(X(s0.x) + 3, YB(s0.SV / 2), "social", { base: "middle", size: 7, fill: C.sv, halo: true });
+    g += txt(X(s1.x) - 3, YB(s1.V / 2), "modal", { anchor: "end", base: "middle", size: 7, fill: C.mv, halo: true });
+    g += kLegend(L + w + 10, T + 12, hA - 12, km) + `</g>`;
+
+    // right column: which setting, then how its agents fare at each k
+    const nR = rows.length, nC = cols.length, cs = Math.min(15, 150 / Math.max(nR, nC)), gx0 = RX + 22, gy0 = T + 6;
+    g += txt(RX, T - 9, "Setting (click to choose)", { size: 9, fill: C.ink, bold: true });
+    for (let a = 0; a < nR; a++) for (let b = 0; b < nC; b++) {
+      const on = a === sa && b === sb;
+      g += `<rect x="${fmt(gx0 + b * cs, 2)}" y="${fmt(gy0 + a * cs, 2)}" width="${fmt(cs - 1.5, 2)}" height="${fmt(cs - 1.5, 2)}" fill="${on ? "#9fb3d1" : "#e6e9ef"}" stroke="${on ? C.ink : "none"}" stroke-width="1.2" data-sel="${a},${b}" style="cursor:pointer"/>`;
+    }
+    const gb = gy0 + nR * cs;
+    g += txt(gx0 + nC * cs / 2, gb + 3, model === 1 ? `more trials, ${it("t")} →` : `more spread, ${it("σ")} →`, { anchor: "middle", base: "hanging", size: 7, raw: true });
+    g += txt(gx0 - 5, gy0 + nR * cs / 2, model === 1 ? `← smaller ${it("ε")}` : `← more treatments, ${it("n")}`, { anchor: "middle", size: 7, raw: true, rot: -90 });
+    const sp = cells[sa][sb].spec, info = model === 1
+      ? [`${it("ε")} = ${fmtVal(sp.eps, true)}`, `${it("t")} = ${fmtVal(sp.t, true)}`, `${fmtVal(sp.t / N, true)} per agent`, `${it("ε")}√${it("t")} = ${fmt(Math.abs(sp.eps) * Math.sqrt(sp.t), 2)}`]
+      : [`${it("n")} = ${sp.n}`, `${it("σ")} = ${fmtVal(sp.sigma, true)}`, `${fmtVal(sp.tv / N, true)} trials of each`, "treatment per agent"];
+    info.forEach((line, i) => { g += txt(gx0 + nC * cs + 8, gy0 + 2 + i * 12, line, { base: "hanging", size: 7.5, fill: i < 2 ? C.ink : C.ink2, raw: true }); });
+
+    const ly = gb + 34, lx = RX + 18, lw = RW - 30, bh = Math.max(6, Math.min(9, 130 / (km + 1))), bg = 2.5, XL = v => lx + v * lw;
+    g += txt(RX, ly - 10, "Agents at each level of connection", { size: 9, fill: C.ink, bold: true });
+    sel.forEach((p, i) => {
+      const y = ly + i * (bh + bg), cov = Math.max(0, 1 - p.q - p.z);
+      g += `<rect x="${fmt(lx - 12, 2)}" y="${fmt(y, 2)}" width="7" height="${fmt(bh, 2)}" fill="${kColor(p.k, km)}"/>`;
+      if (i === 0 || i === sel.length - 1 || km <= 6) g += txt(lx - 15, y + bh / 2, String(p.k), { anchor: "end", base: "middle", size: 6.5 });
+      g += `<rect x="${fmt(XL(0), 2)}" y="${fmt(y, 2)}" width="${fmt(p.q * lw, 2)}" height="${fmt(bh, 2)}" fill="${C.lucky}" fill-opacity="0.8" data-seg="${p.k},q"/>`;
+      g += `<rect x="${fmt(XL(p.q), 2)}" y="${fmt(y, 2)}" width="${fmt(cov * lw, 2)}" height="${fmt(bh, 2)}" fill="#cfd4dc" data-seg="${p.k},c"/>`;
+      g += `<rect x="${fmt(XL(1 - p.z), 2)}" y="${fmt(y, 2)}" width="${fmt(p.z * lw, 2)}" height="${fmt(bh, 2)}" fill="${C.unlucky}" fill-opacity="0.8" data-seg="${p.k},z"/>`;
+    });
+    const lb = ly + sel.length * (bh + bg);
+    for (const v of [s0.q, 1 - s0.z]) g += `<line x1="${fmt(XL(v), 2)}" x2="${fmt(XL(v), 2)}" y1="${fmt(ly - 2, 2)}" y2="${fmt(lb + 2, 2)}" stroke="${C.ink}" stroke-width="0.6" stroke-dasharray="2 2"/>`;
+    const brk = (a, b, y, c, lab) => b - a > 0.004 ? `<path d="M${P(XL(a), y - 3)}V${fmt(y, 2)}H${fmt(XL(b), 2)}V${fmt(y - 3, 2)}" fill="none" stroke="${c}" stroke-width="1"/>` + txt((XL(a) + XL(b)) / 2, y + 3, lab, { anchor: "middle", base: "hanging", size: 7.5, fill: c, raw: true, bold: true }) : "";
+    g += brk(s0.q, s1.q, lb + 6, C.sv, `Δ${it("q")} ${fmt(s1.q - s0.q, 2)}`) + brk(s1.q, 1 - s0.z, lb + 6, C.mv, `Δ${it("z")} ${fmt(s1.z - s0.z, 2)}`);
+    const ky = lb + 30, key = (x, c, lab, op) => `<rect x="${fmt(x, 2)}" y="${fmt(ky, 2)}" width="8" height="8" fill="${c}" fill-opacity="${op}"/>` + txt(x + 11, ky + 4, lab, { base: "middle", size: 7 });
+    g += key(lx - 12, C.lucky, "data-lucky", 0.8) + key(lx + 52, "#cfd4dc", "unlucky, someone else lucky", 1);
+    g += key(lx - 12, C.unlucky, "everyone unlucky", 0.8).replace(`y="${fmt(ky, 2)}"`, `y="${fmt(ky + 12, 2)}"`).replace(`y="${fmt(ky + 4, 2)}"`, `y="${fmt(ky + 16, 2)}"`);
+    return wrap(W, H, font, g);
+  }
+
+  // The paper's version of the curves (Model 2): every setting and level of k, colored by the number of
+  // treatments, with Model 1's curve (its normal approximation, on which its runs fall) for comparison and
+  // one setting's networks marked from empty to complete.
+  const NRAMP = ["#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#253494", "#081d58"];
+  function svgCurvesPaper(cells, rows, cols, o = {}) {
+    const W = o.width || 453.6, H = o.height || 318, L = 40, R = 58, T = 16, hA = 150, gap = 22, hB = 96, font = o.font || "serif";
+    const w = W - L - R, TB = T + hA + gap, [sa, sb] = o.sel || [0, 0], N = cells[0][0].spec.N, km = cells[0][0].sum.length - 1;
+    const pts = curvePoints(cells, 2), sel = pts.filter(p => p.a === sa && p.b === sb).sort((p, q) => p.k - q.k);
+    const xs = pts.map(p => p.x), lo = Math.log10(Math.min(...xs)) - 0.05, hi = Math.log10(Math.max(...xs)) + 0.05;
+    const X = x => L + (Math.log10(x) - lo) / (hi - lo) * w, YA = q => T + hA - q * hA, YB = v => TB + hB - v / 0.25 * hB, P = (x, y) => `${fmt(x, 2)},${fmt(y, 2)}`;
+    const ncol = a => NRAMP[Math.round(a * (NRAMP.length - 1) / Math.max(1, rows.length - 1))];
+    let g = "";
+    const frame = (y0, h, ticks) => {
+      let f = "";
+      for (const [v, yy, lab] of ticks) f += `<line x1="${fmt(L, 2)}" x2="${fmt(L + w, 2)}" y1="${fmt(yy, 2)}" y2="${fmt(yy, 2)}" stroke="${C.grid}" stroke-width="0.5"/>` + txt(L - 4, yy, lab, { anchor: "end", base: "middle", size: 7.5 });
+      for (let e = Math.ceil(lo); e <= Math.floor(hi); e++) f += `<line x1="${fmt(X(10 ** e), 2)}" x2="${fmt(X(10 ** e), 2)}" y1="${fmt(y0, 2)}" y2="${fmt(y0 + h, 2)}" stroke="${C.grid}" stroke-width="0.5"/>`;
+      return f + `<rect x="${fmt(L, 2)}" y="${fmt(y0, 2)}" width="${fmt(w, 2)}" height="${fmt(h, 2)}" fill="none" stroke="${C.ink2}" stroke-width="0.6"/>`;
+    };
+    g += frame(T, hA, [0, 0.25, 0.5, 0.75, 1].map(v => [v, YA(v), String(v)])) + frame(TB, hB, [0, 0.125, 0.25].map(v => [v, YB(v), String(v)]));
+    for (let e = Math.ceil(lo); e <= Math.floor(hi); e++) g += txt(X(10 ** e), TB + hB + 4, String(+(10 ** e).toPrecision(1)), { anchor: "middle", base: "hanging", size: 7.5 });
+    g += txt(12, T + hA / 2, `Chance of being data-lucky, ${it("q")}`, { anchor: "middle", rot: -90, size: 8.5, fill: C.ink, raw: true });
+    g += txt(12, TB + hB / 2, `Var(${it("J")})`, { anchor: "middle", rot: -90, size: 8.5, fill: C.ink, raw: true });
+    g += txt(L + w / 2, TB + hB + 26, `Evidence an agent sees, against the noise: 2${it("σ")}√${it("m")} for ${it("m")} trials of each treatment (log scale)`, { anchor: "middle", size: 8.5, fill: C.ink, raw: true });
+    // Model 1's curve
+    let dA = "", dB = "";
+    for (let i = 0; i <= 160; i++) { const x = 10 ** (lo + (hi - lo) * i / 160), q = PhiE(x); dA += (i ? "L" : "M") + P(X(x), YA(q)); dB += (i ? "L" : "M") + P(X(x), YB(q * (1 - q))); }
+    g += `<path d="${dA}" fill="none" stroke="${C.ink}" stroke-width="0.9" stroke-dasharray="4 2"/><path d="${dB}" fill="none" stroke="${C.ink}" stroke-width="0.9" stroke-dasharray="4 2"/>`;
+    { let a = lo, b = hi; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (PhiE(10 ** m) < 0.62) a = m; else b = m; }
+      g += txt(X(10 ** a) - 5, YA(PhiE(10 ** a)) - 3, "Model 1", { anchor: "end", size: 7.5, fill: C.ink, halo: true }); }
+    for (const p of pts.slice().sort((p, q) => p.a - q.a)) {
+      g += `<circle cx="${fmt(X(p.x), 2)}" cy="${fmt(YA(p.q), 2)}" r="1.3" fill="${ncol(p.a)}"/>`;
+      g += `<circle cx="${fmt(X(p.x), 2)}" cy="${fmt(YB(p.V), 2)}" r="1.3" fill="${ncol(p.a)}"/>`;
+    }
+    // one setting, from the empty network to the complete one
+    const s0 = sel[0], s1 = sel[sel.length - 1];
+    g += `<path d="M${sel.map(p => P(X(p.x), YA(p.q))).join("L")}" fill="none" stroke="${C.ink}" stroke-width="0.9"/><path d="M${sel.map(p => P(X(p.x), YB(p.V))).join("L")}" fill="none" stroke="${C.ink}" stroke-width="0.9"/>`;
+    for (const [p, lab, dx, anc] of [[s0, "empty", -5, "end"], [s1, "complete", 5, "start"]]) {
+      g += `<circle cx="${fmt(X(p.x), 2)}" cy="${fmt(YA(p.q), 2)}" r="3" fill="#fff" stroke="${C.ink}" stroke-width="1.1"/><circle cx="${fmt(X(p.x), 2)}" cy="${fmt(YB(p.V), 2)}" r="3" fill="#fff" stroke="${C.ink}" stroke-width="1.1"/>`;
+      g += txt(X(p.x) + dx, YA(p.q) + (anc === "end" ? 3 : 3), lab, { anchor: anc, base: "middle", size: 7.5, fill: C.ink, halo: true });
+    }
+    // legend: number of treatments
+    const lx = L + w + 12; g += txt(lx, T + 6, it("n"), { size: 8.5, fill: C.ink, raw: true });
+    rows.forEach((n, a) => { const y = T + 16 + a * 13; g += `<circle cx="${fmt(lx + 3, 2)}" cy="${fmt(y, 2)}" r="3" fill="${ncol(a)}"/>` + txt(lx + 10, y, String(n), { base: "middle", size: 7.5 }); });
+    return wrap(W, H, font, g);
+  }
+
   function barsPanel(x0, y0, w, h, sum, ymax, o = {}) {
     let g = "";
     const Y = v => y0 + h - (v / ymax) * h, n = sum.length, bw = w / n;
@@ -769,14 +1076,14 @@ const MSV = (() => {
       `<rect x="${x}" y="${y + 16}" width="9" height="9" fill="${C.sv}"/>` + txt(x + 13, y + 20.5, `${it("SV")}(${it("J")})`, { raw: true, base: "middle", size: 8 }) +
       txt(x, y + 40, "Bar height", { size: 7 }) + txt(x, y + 49, `= Var(${it("J")})`, { size: 7, raw: true });
   }
-  // Sorted runs for one mechanism, with both decompositions beneath (the paper's Figure 6 for trading).
+  // Sorted runs for one mechanism, with both decompositions beneath (trading versus sharing).
   function svgComposite(sumMain, sumShare, sumTrade, spec, mech, o = {}) {
     const W = o.width || 453.6, H = o.height || 330, font = o.font || "serif", L = 40;
     const w = W - L - 44, h1 = 140, T = 16, b = spec.model === 1 ? spec.t / spec.N : spec.tv / spec.N;
-    const per = spec.model === 1 ? `${b.toLocaleString("en-US")} trials` : `${b.toLocaleString("en-US")} trials of each variable`;
+    const per = spec.model === 1 ? `${b.toLocaleString("en-US")} trials` : `${b.toLocaleString("en-US")} trials of each treatment`;
     const head = mech === "trade" ? `(a) Trading: every agent sees ${per} at every ${it("k")}` : `(a) Sharing: every agent adds its neighbors&#8217; trials`;
     let g = txt(L - 30, T - 6, head, { raw: true, size: 8.5, fill: C.ink });
-    g += bowtiePanel(L, T, w, h1, sumMain, spec.N, { xticks: [0, 250, 500, 750, 1000].filter(v => v <= spec.runs) });
+    g += bowtiePanel(L, T, w, h1, sumMain, spec.N, { xticks: [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(f * spec.runs)) });
     g += txt(L + w / 2, T + h1 + 24, "Runs, ordered by number of data-lucky agents", { anchor: "middle", size: 8.5, fill: C.ink });
     g += txt(12, T + h1 / 2, "Data-lucky agents", { anchor: "middle", rot: -90, size: 8.5, fill: C.ink });
     g += kLegend(W - 30, T + 12, h1 - 12, sumMain.length - 1);
@@ -816,7 +1123,7 @@ const MSV = (() => {
       if (showOf) g += txt(cx, top - 2.5, `of ${ag[0].n.toLocaleString("en-US")}`, { anchor: "middle", size: 5.8, fill: C.ink2 });
       for (let i = 0; i < N; i++) {
         const a = ag[i], y = top + rowh * i;
-        g += `<rect x="${fmt(left + colw * c + 2, 2)}" y="${fmt(y + 1, 2)}" width="${fmt(colw - 4, 2)}" height="${fmt(rowh - 2, 2)}" fill="${a.lucky ? C.luckyT : C.unluckyT}"/>`;
+        g += `<rect x="${fmt(left + colw * c + 2, 2)}" y="${fmt(y + 1, 2)}" width="${fmt(colw - 4, 2)}" height="${fmt(rowh - 2, 2)}" fill="${a.lucky ? C.luckyT : C.unluckyT}" data-ak="${i},${k}"/>`;
         let label, size;
         if (mode === "auto") {
           const compact = compactAuto;
@@ -837,7 +1144,7 @@ const MSV = (() => {
     g += `<line x1="${left + 2}" x2="${W - 2}" y1="${fmt(top + rowh * N + 2, 2)}" y2="${fmt(top + rowh * N + 2, 2)}" stroke="${C.ink2}" stroke-width="0.5"/>`;
     const ly = H - 12;
     g += `<rect x="${left + 2}" y="${ly - 5}" width="16" height="10" fill="${C.luckyT}"/><circle cx="${left + 10}" cy="${ly}" r="2.2" fill="${C.lucky}"/>` +
-      txt(left + 22, ly, s.model === 1 ? "data-lucky (more than half successes)" : "data-lucky (best variable strictly ahead)", { base: "middle", size: 7.5 });
+      txt(left + 22, ly, s.model === 1 ? "data-lucky (more than half successes)" : "data-lucky (its pick is the best treatment)", { base: "middle", size: 7.5 });
     g += `<rect x="${left + W * 0.45}" y="${ly - 5}" width="16" height="10" fill="${C.unluckyT}"/><circle cx="${left + W * 0.45 + 8}" cy="${ly}" r="2.2" fill="${C.unlucky}"/>` +
       txt(left + W * 0.45 + 20, ly, "data-unlucky", { base: "middle", size: 7.5 });
     return wrap(W, H, font, g);
@@ -859,14 +1166,14 @@ const MSV = (() => {
     g += txt(left - 5, 30, "True rate", { anchor: "end", base: "middle", size: 7, fill: C.ink2 });
     const picks = new Int32Array(nn);
     for (let i = 0; i < N; i++) {
-      let m = -1, mv = -1, tie = false;
-      for (let v = 0; v < nn; v++) { const c = A.counts[v * N + i]; if (c > m) { m = c; mv = v; tie = false; } else if (c === m) tie = true; }
-      if (!tie) picks[mv]++;
+      let m = -1, mv = -1;                 // the pick: the top count, ties going to the treatment listed first
+      for (let v = 0; v < nn; v++) { const c = A.counts[v * N + i]; if (c > m) { m = c; mv = v; } }
+      picks[mv]++;
       for (let q = 0; q < nn; q++) {
         const v = order[q], c = A.counts[v * N + i], x = left + q * colw, y = top + i * rowh;
-        g += `<rect x="${fmt(x + 0.4, 2)}" y="${fmt(y + 0.4, 2)}" width="${fmt(colw - 0.8, 2)}" height="${fmt(rowh - 0.8, 2)}" fill="${shade(c / n)}"/>`;
+        g += `<rect x="${fmt(x + 0.4, 2)}" y="${fmt(y + 0.4, 2)}" width="${fmt(colw - 0.8, 2)}" height="${fmt(rowh - 0.8, 2)}" fill="${shade(c / n)}" data-av="${i},${v}"/>`;
         if (showNum) g += txt(x + colw / 2, y + rowh / 2, `${c}`, { anchor: "middle", base: "middle", size: Math.min(7, rowh * 0.55), fill: c / n > lo + 0.62 * (hi - lo) ? "#fff" : C.ink });
-        if (!tie && v === mv) g += `<rect x="${fmt(x + 1, 2)}" y="${fmt(y + 1, 2)}" width="${fmt(colw - 2, 2)}" height="${fmt(rowh - 2, 2)}" fill="none" stroke="${v === best ? C.ink : C.unlucky}" stroke-width="${colw > 6 ? 1.1 : 0.7}"/>`;
+        if (v === mv) g += `<rect x="${fmt(x + 1, 2)}" y="${fmt(y + 1, 2)}" width="${fmt(colw - 2, 2)}" height="${fmt(rowh - 2, 2)}" fill="none" stroke="${v === best ? C.ink : C.unlucky}" stroke-width="${colw > 6 ? 1.1 : 0.7}"/>`;
       }
       g += txt(left - 5, top + i * rowh + rowh / 2, `Agent ${i + 1}`, { anchor: "end", base: "middle", size: Math.min(7.5, rowh * 0.62), fill: C.ink });
     }
@@ -893,47 +1200,46 @@ const MSV = (() => {
   const PARAMS = {
     eps:   { sym: "ε", name: "Distance above 0.5", models: [1] },
     t:     { sym: "t", name: "Total trials", models: [1] },
-    n:     { sym: "n", name: "Variables", models: [2] },
+    n:     { sym: "n", name: "Treatments", models: [2] },
     sigma: { sym: "σ", name: "Spread of success rates", models: [2] },
-    tv:    { sym: "t", name: "Trials per variable", models: [2] }
+    tv:    { sym: "t", name: "Trials per treatment", models: [2] }
   };
   function fmtVal(v, markup) {
-    if (v !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e5)) {
+    if (v !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e6)) {
       const [m, e] = v.toExponential().split("e"), mm = (+(+m).toPrecision(3)).toString();
       const sup = String(+e).replace(/[-0-9]/g, ch => "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(ch)]);
       return markup ? `${mm}×10<tspan baseline-shift="super" font-size="70%">${+e}</tspan>` : `${mm}×10${sup}`;
     }
-    return markup ? String(v) : v.toLocaleString("en-US", { maximumFractionDigits: 8 });
+    return (Math.abs(v) < 1 ? +v.toPrecision(3) : v).toLocaleString("en-US", { maximumFractionDigits: 8 });
   }
   const paramLabel = (key, v) => `<tspan font-style="italic">${PARAMS[key].sym}</tspan> = ${fmtVal(v, true)}`;
   const paramText = (key, v) => `${PARAMS[key].sym} = ${fmtVal(v, false)}`;
   const cellNote = s => s.model === 1 ? `<tspan font-style="italic">ε</tspan>√<tspan font-style="italic">t</tspan> = ${(Math.abs(s.eps) * Math.sqrt(s.t)).toFixed(2)}` : null;
   const GRID_TITLES = {
     1: { rowTitle: "← Harder problem (smaller <tspan font-style='italic'>ε</tspan>)", colTitle: "Stronger testing (larger <tspan font-style='italic'>t</tspan>) →" },
-    2: { rowTitle: "← Harder problem (more variables)", colTitle: "Easier problem (more spread between success rates) →" }
+    2: { rowTitle: "← Harder problem (more treatments)", colTitle: "Easier problem (more spread between success rates) →" }
   };
   const BOWTIE_LAYOUT = (W = 453.6, H = 225) => ({ L: 42, T: 10, w: W - 42 - 44, h: H - 10 - 34, W, H });
 
   // The paper's figures as experiments (settings and seed) plus where to look. Nothing is stored:
   // choosing one runs the experiment, which reproduces the figure exactly.
   const E1 = { model: 1, N: 10, runs: 1000, seed: 15508290, eps: [0.02, 0.05, 0.1], t: [100, 300, 1000] };
-  const E3 = { model: 1, N: 24, runs: 1000, seed: 1 };
-  const E5 = { model: 2, N: 24, runs: 1000, seed: 1, tv: 240 };
+  const E3 = { model: 1, N: 25, runs: 1000, seed: 15508290 };     // the same seed as Figure 1
+  const E5 = { model: 2, N: 25, runs: 1000, seed: 15508290, tv: 1000 };
   const PAPER = {
     fig1: { label: "Figure 1", what: "one run, agent by agent", exp: E1, level: "run", mech: "share", row: 0, col: 0, run: 27 },
-    fig2: { label: "Figure 2", what: "Model 1, sorted runs", exp: E3, level: "sorted", mech: "share", row: 0, col: 0 },
-    fig3: { label: "Figure 3", what: "Model 1 grid", exp: E3, level: "grid", mech: "share", row: 0, col: 0, detail: "paper" },
-    fig4: { label: "Figure 4", what: "Model 2, sorted runs", exp: E5, level: "sorted", mech: "share", row: 0, col: 0 },
-    fig5: { label: "Figure 5", what: "Model 2 grid", exp: E5, level: "grid", mech: "share", row: 0, col: 0, detail: "paper" },
-    fig6: { label: "Figure 6", what: "trading versus sharing", exp: E3, level: "sorted", mech: "trade", row: 0, col: 0, composite: true }
+    fig2: { label: "Figure 2", what: "Model 1, sorted runs", exp: E3, level: "sorted", mech: "share", row: 3, col: 3, detail: "medium" },
+    fig3: { label: "Figure 3", what: "Model 1 grid", exp: E3, level: "grid", mech: "share", row: 0, col: 0, detail: "medium", shade: "dq", labels: ["dq"], height: 560 },
+    fig4: { label: "Figure 4", what: "Model 2, sorted runs", exp: E5, level: "sorted", mech: "share", row: 3, col: 3, detail: "medium" },
+    fig5: { label: "Figure 5", what: "Model 2 grid", exp: E5, level: "grid", mech: "share", row: 0, col: 0, detail: "medium", shade: "v0", labels: ["dq", "dz"], height: 560 }
   };
 
 
 
-  return { version: "3.0", DEFAULTS, AXES, CANON, DETAIL, resolve, detailIdx, PARAMS, PAPER, MECHS, TRIAL_MAX, makeRng, hash2, hash3, binomial, lgamma, normal, kList, kMax,
+  return { version: "0.31", dqOf, dzOf, DEFAULTS, AXES, CANON, DETAIL, resolve, detailIdx, PARAMS, PAPER, MECHS, TRIAL_MAX, makeRng, hash2, hash3, binomial, lgamma, normal, kList, kMax,
            validate, prepare, tradeGeo, blockCounts, evalRun, experiment, experimentPart, point, inspect, pointSpec, summarize, csvRuns, csvSummary,
-           fmtVal, paramLabel, paramText, cellNote, GRID_TITLES, BOWTIE_LAYOUT, stepPath, kColor, colors: C,
-           svg: { bowtie: svgBowtie, grid: svgGrid, bars: svgBars, composite: svgComposite, run: svgRun, arms: svgArms } };
+           fmtVal, paramLabel, paramText, cellNote, curvePoints, GRID_TITLES, BOWTIE_LAYOUT, stepPath, kColor, colors: C,
+           svg: { bowtie: svgBowtie, bowtieSplit: svgBowtieSplit, grid: svgGrid, map: svgMap, curves: svgCurves, curvesPaper: svgCurvesPaper, bars: svgBars, composite: svgComposite, run: svgRun, arms: svgArms } };
 })();
 if (typeof module !== "undefined") module.exports = MSV;
 </script>
@@ -941,21 +1247,24 @@ if (typeof module !== "undefined") module.exports = MSV;
   "use strict";
   const $ = id => document.getElementById(id);
   const FONT = "TeX Gyre Termes, Times New Roman, Times, serif";
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Animation follows the system's reduced-motion setting unless the reader turns it on or off here.
+  const sysReduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let motionPref = null; try { motionPref = localStorage.getItem("msv-motion"); } catch (e) {}
+  let reduce = motionPref === null ? sysReduce : motionPref === "off";
   const nf = x => x.toLocaleString("en-US"), f3 = x => x.toFixed(3), pct = x => (100 * x).toFixed(1) + "%";
-  const N_OPTS = [10, 16, 24, 48], RUN_OPTS = [250, 500, 1000, 2000];
+  const N_OPTS = [10, 16, 24, 25, 48], RUN_OPTS = [500, 1000, 2000, 10000];
 
   // ---------------------------------------------------------------- state
-  const freshView = () => ({ level: "sorted", mech: "share", row: 0, col: 0, run: 27, detail: "paper", focusK: null, runView: "k", armsK: 0, cells: "auto", hover: "run" });
+  const freshView = () => ({ level: "sorted", mech: "share", row: 0, col: 0, run: 27, detail: "paper", focusK: null, runView: "k", armsK: 0, cells: "auto", hover: "run", shade: "none", gridView: "cells" });
   const S = {
     model: 1,
-    cfg: { 1: { N: 24, runs: 1000, seed: 1, axes: null }, 2: { N: 24, runs: 1000, seed: 1, axes: null } },
+    cfg: { 1: { N: 25, runs: 1000, seed: 15508290, axes: null }, 2: { N: 25, runs: 1000, seed: 15508290, axes: null } },
     view: { 1: freshView(), 2: freshView() },
     exps: new Map(), sums: new Map(), ins: new Map(), shown: null, svg: "", raf: 0, paper: null,
     pendingZoom: null, zoom: null, arrive: false
   };
   const V = () => S.view[S.model];
-  const specOf = m => ({ model: m, N: S.cfg[m].N, runs: S.cfg[m].runs, seed: S.cfg[m].seed, tv: 240, ...(S.cfg[m].axes || {}) });
+  const specOf = m => ({ model: m, N: S.cfg[m].N, runs: S.cfg[m].runs, seed: S.cfg[m].seed, tv: 1000, ...(S.cfg[m].axes || {}) });
   const keyOf = sp => JSON.stringify(MSV.resolve(sp), (k, v) => k === "canonical" ? undefined : v);
   const exp = () => S.exps.get(keyOf(specOf(S.model)));
 
@@ -1040,8 +1349,8 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
     const p = MSV.PAPER[key], m = p.exp.model, [rk, ck] = MSV.AXES[m];
     S.model = m;
     S.cfg[m] = { N: p.exp.N, runs: p.exp.runs, seed: p.exp.seed, axes: Array.isArray(p.exp[rk]) ? { [rk]: p.exp[rk], [ck]: p.exp[ck] } : null };
-    Object.assign(S.view[m], { level: p.level, mech: p.mech, run: p.run || S.view[m].run, detail: p.detail || "paper", focusK: null });
-    const idx = MSV.detailIdx(p.exp, "paper");                 // paper grids show the paper subset; cell (1,1) is its first entry
+    Object.assign(S.view[m], { level: p.level, mech: p.mech, run: p.run || S.view[m].run, detail: p.detail || "paper", focusK: null, shade: p.shade || S.view[m].shade, gridView: p.gridView || "cells" });
+    const idx = MSV.detailIdx(p.exp, p.detail || "paper");                 // paper grids show the paper subset; cell (1,1) is its first entry
     S.view[m].row = idx[0][p.row]; S.view[m].col = idx[1][p.col];
     S.paper = key; S.shown = null;
     go();
@@ -1062,6 +1371,9 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
     $("segMech").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mech === v.mech)));
     $("sliders").hidden = v.level === "grid"; $("griddet").hidden = v.level !== "grid" || !exp().spec.canonical;
     $("segDetail").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.detail === v.detail)));
+    $("segShade").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.shade === v.shade)));
+    $("segGridView").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.gv === v.gridView)));
+    $("viewField").hidden = false; $("segGridView").querySelector('[data-gv="map"]').hidden = S.model !== 1;
     $("main").className = "main" + (v.level === "grid" ? " full" : "");
     renderSliders();
     if (v.level === "grid") renderGrid();
@@ -1080,12 +1392,45 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
     set("row", rk, s[rk], v.row); set("col", ck, s[ck], v.col);
     $("readout").innerHTML = s.model === 1
       ? `<i>ε</i>√<i>t</i> = ${(Math.abs(s.eps[v.row]) * Math.sqrt(s.t[v.col])).toFixed(2)}<small>${nf(s.t[v.col] / s.N)} trials per agent</small>`
-      : `${nf(s.tv / s.N)}<small>trials per agent per variable</small>`;
+      : `${nf(s.tv / s.N)}<small>trials per agent per treatment</small>`;
   }
   function setFigure(svg, lvl) {
     const f = $("figure"), z = S.pendingZoom; S.pendingZoom = null; endZoom();
     f.className = "panel figure lvl-" + lvl; f.innerHTML = svg; S.svg = svg;
+    if (lvl !== "grid") {
+      const up = lvl === "run" ? "sorted" : "grid", b = document.createElement("button");
+      b.type = "button"; b.className = "up"; b.setAttribute("aria-label", up === "grid" ? "Back to the grid" : "Back to sorted runs");
+      b.innerHTML = `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.3 6.5h4.4M10 10l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>${up === "grid" ? "Grid" : "Sorted runs"}`;
+      b.onclick = goUp; f.appendChild(b);
+    }
     if (z) runZoom(z);
+  }
+
+  // ---------------------------------------------------------------- subfigures shrink to points on the map, and back
+  function morphGrid(to) {
+    const v = V(), f = $("figure"), svg = f.querySelector("svg");
+    if (v.gridView === to) return;
+    if (to === "curves" || v.gridView === "curves") { v.gridView = to; render(); return; }
+    const grab = () => { const out = {}; f.querySelectorAll("[data-cell], [data-dot]").forEach(el => out[el.dataset.cell || el.dataset.dot] = el.getBoundingClientRect()); return out; };
+    const from = svg && !reduce ? grab() : null, fb0 = f.getBoundingClientRect(), ob = svg && svg.getBoundingClientRect();
+    v.gridView = to; render();
+    if (!from) return;
+    const fb = f.getBoundingClientRect(), dest = grab(), D = 650, opt = { duration: D, easing: EASE };
+    const nsvg = f.querySelector("svg"), ghost = document.createElement("div");
+    ghost.className = "ghost"; Object.assign(ghost.style, { left: (ob.left - fb0.left - f.clientLeft) + "px", top: (ob.top - fb0.top - f.clientTop) + "px", width: ob.width + "px", height: ob.height + "px" });
+    svg.style.width = "100%"; svg.style.height = "100%"; ghost.appendChild(svg); f.appendChild(ghost);
+    const anims = [ghost.animate([{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0 }], opt),
+                   nsvg.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], opt),
+                   f.animate([{ height: fb0.height + "px" }, { height: fb.height + "px" }], opt)];
+    const box = r => ({ left: (r.left - fb.left - f.clientLeft) + "px", top: (r.top - fb.top - f.clientTop) + "px", width: r.width + "px", height: r.height + "px" });
+    const toDots = to === "map", parts = [];
+    for (const k in from) {
+      if (!dest[k]) continue;
+      const d = document.createElement("div"); d.className = "morph"; f.appendChild(d); parts.push(d);
+      const a = box(from[k]), b = box(dest[k]);
+      anims.push(d.animate([{ ...a, borderRadius: toDots ? "3px" : "50%", opacity: 1 }, { ...b, borderRadius: toDots ? "50%" : "3px", opacity: 1, offset: 0.85 }, { ...b, borderRadius: toDots ? "50%" : "3px", opacity: 0 }], opt));
+    }
+    anims[1].onfinish = () => { ghost.remove(); parts.forEach(p => p.remove()); };
   }
 
   // ---------------------------------------------------------------- zooming between levels
@@ -1096,7 +1441,7 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
   const rel = (r, fb, f) => ({ x: r.left - fb.left - f.clientLeft, y: r.top - fb.top - f.clientTop, w: r.width, h: r.height });
   function cellEl(svg) {
     const v = V(), [ri, ci] = MSV.detailIdx(exp().spec, v.detail), a = ri.indexOf(v.row), b = ci.indexOf(v.col);
-    return a < 0 || b < 0 ? null : svg.querySelector(`[data-cell="${a},${b}"]`);
+    return a < 0 || b < 0 ? null : svg.querySelector(`[data-cell="${a},${b}"], [data-dot="${a},${b}"]`);
   }
   const rankCache = new WeakMap();
   function ranks(sum) {
@@ -1163,21 +1508,97 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
     const ex = exp(), s = ex.spec, [rk, ck] = axis(), v = V(), [ri, ci] = MSV.detailIdx(s, v.detail);
     const cells = ri.map(r => ci.map(c => { const ps = MSV.pointSpec(s, r, c); return { sum: sumAt(v.mech, r, c), spec: ps, note: MSV.cellNote(ps) }; }));
     const many = ri.length * ci.length > 20, h = Math.max(300, Math.min(720, (many ? 54 : 105) * ri.length + 70));
-    setFigure(MSV.svg.grid(cells, ri.map(r => s[rk][r]), ci.map(c => s[ck][c]), { font: FONT, height: h, maxPts: many ? 160 : 0, compact: many,
+    if (v.gridView === "curves") { renderCurves(ri, ci, cells); return; }
+    const asMap = s.model === 1 && v.gridView === "map";
+    if (asMap) setFigure(MSV.svg.map(cells, ri.map(r => s[rk][r]), ci.map(c => s[ck][c]), { font: FONT, shade: v.shade, width: 600, height: 440, r: ri.length > 7 ? 4.5 : 6.5 }), "grid");
+    else setFigure(MSV.svg.grid(cells, ri.map(r => s[rk][r]), ci.map(c => s[ck][c]), { font: FONT, height: h, maxPts: many ? 160 : 0, compact: many, shade: v.shade === "none" ? null : v.shade, labels: (s.model === 1 ? ["note", "dq", "dz"] : ["dq", "dz"]).concat(v.shade === "v0" ? ["v0"] : []), colSub: s.model === 1 && !many ? x => `${(x / s.N).toLocaleString("en-US")} per agent` : null,
       rowLabel: x => MSV.paramLabel(rk, x), colLabel: x => MSV.paramLabel(ck, x), ...MSV.GRID_TITLES[s.model] }), "grid");
-    $("figure").querySelectorAll("[data-cell]").forEach(el => {
-      const [a, b] = el.dataset.cell.split(",").map(Number), r = ri[a], c = ci[b];
-      if (r === v.row && c === v.col) { el.setAttribute("stroke", "#1c2230"); el.setAttribute("stroke-width", "1.4"); }
+    $("figure").querySelectorAll("[data-cell], [data-dot]").forEach(el => {
+      const [a, b] = (el.dataset.cell || el.dataset.dot).split(",").map(Number), r = ri[a], c = ci[b];
+      if (r === v.row && c === v.col) { el.setAttribute("stroke", "#1c2230"); el.setAttribute("stroke-width", el.dataset.dot ? "2.4" : "1.4"); }
+      if (el.dataset.dot) el.style.cursor = "pointer";
       el.addEventListener("click", () => { prepZoom("sorted", el.getBoundingClientRect()); Object.assign(v, { level: "sorted", row: r, col: c }); S.shown = null; S.paper = null; render(); });
-      el.addEventListener("mousemove", e => tip(e, `${pointText(r, c)}. Click to open.`));
+      el.addEventListener("mousemove", e => tip(e, cellTip(r, c)));
+      el.addEventListener("mouseleave", hideTip);
+    });
+    if (asMap) wireMapLines(ri, ci);
+    $("side").innerHTML = "";
+    const km = ex.ks.length - 1;
+    $("tables").innerHTML = `<table><thead><tr><th>Cell</th><th>${MSV.PARAMS[rk].sym}</th><th>${MSV.PARAMS[ck].sym}</th><th>Data-lucky, k = 0</th><th>Data-lucky, k = ${km}</th><th>Social, k = 0</th><th>Modal, k = ${km}</th><th>No one, k = 0</th><th>No one, k = ${km}</th><th>Everyone, k = ${km}</th><th>Δ<i>q</i></th><th>Δ<i>z</i></th></tr></thead><tbody>` +
+      ri.flatMap((r, a) => ci.map((c, b) => { const x = sumAt(v.mech, r, c), p = x[0], q = x[km];
+        return `<tr data-cell="${r},${c}" class="${r === v.row && c === v.col ? "hl" : ""}"><td>(${a + 1},${b + 1})</td><td>${MSV.fmtVal(s[rk][r], false)}</td><td>${MSV.fmtVal(s[ck][c], false)}</td><td>${f3(p.q)}</td><td>${f3(q.q)}</td><td>${f3(p.SV)}</td><td>${f3(q.MV)}</td><td>${pct(p.pNone)}</td><td>${pct(q.pNone)}</td><td>${pct(q.pAll)}</td><td>${f3(MSV.dqOf(x))}</td><td>${f3(MSV.dzOf(x))}</td></tr>`; })).join("") + `</tbody></table>`;
+    $("tables").querySelectorAll("tr[data-cell]").forEach(tr => tr.onclick = () => { const [r, c] = tr.dataset.cell.split(",").map(Number); Object.assign(v, { row: r, col: c }); prepZoom("sorted"); v.level = "sorted"; S.shown = null; render(); });
+  }
+
+  // Curves: every setting and level of k placed by how much evidence an agent sees. Clicking a setting
+  // selects it here; clicking the selected one again opens its sorted runs.
+  function renderCurves(ri, ci, cells) {
+    const ex = exp(), s = ex.spec, [rk, ck] = axis(), v = V(), km = ex.ks.length - 1;
+    const near = (list, x) => list.reduce((b, y, i) => Math.abs(y - x) < Math.abs(list[b] - x) ? i : b, 0);
+    const sa = near(ri, v.row), sb = near(ci, v.col);
+    if (S.paper && MSV.PAPER[S.paper].paperStyle) {            // the paper's figure, exactly; any click returns to the interactive view
+      setFigure(MSV.svg.curvesPaper(cells, ri.map(r => s[rk][r]), ci.map(c => s[ck][c]), { font: FONT, sel: [sa, sb] }), "grid");
+      $("figure").querySelector("svg").addEventListener("click", () => { S.paper = null; render(); });
+      $("figure").querySelector("svg").style.cursor = "pointer"; $("side").innerHTML = ""; return;
+    }
+    setFigure(MSV.svg.curves(cells, ri.map(r => s[rk][r]), ci.map(c => s[ck][c]), { font: FONT, model: s.model, sel: [sa, sb] }), "grid");
+    const pts = MSV.curvePoints(cells, s.model), byKey = new Map(pts.map(p => [`${p.a},${p.b},${p.k}`, p]));
+    const pick = (a, b) => {
+      if (a === sa && b === sb) { prepZoom("sorted"); Object.assign(v, { level: "sorted", row: ri[a], col: ci[b] }); S.shown = null; S.paper = null; render(); return; }
+      Object.assign(v, { row: ri[a], col: ci[b] }); hideTip(); render();
+    };
+    const f = $("figure");
+    f.querySelectorAll("[data-sel]").forEach(el => {
+      const [a, b] = el.dataset.sel.split(",").map(Number);
+      el.addEventListener("click", () => pick(a, b));
+      el.addEventListener("mousemove", e => tip(e, { ...cellTip(ri[a], ci[b]), hint: a === sa && b === sb ? "Click again to open its sorted runs." : "Click to show this setting." }));
+      el.addEventListener("mouseleave", hideTip);
+    });
+    f.querySelectorAll("[data-cd]").forEach(el => {
+      const p = byKey.get(el.dataset.cd); if (!p) return;
+      el.style.cursor = "pointer";
+      el.addEventListener("click", () => pick(p.a, p.b));
+      el.addEventListener("mousemove", e => {
+        const ps = MSV.pointSpec(s, ri[p.a], ci[p.b]);
+        const where = s.model === 1 ? `${I("ε")} = ${MSV.fmtVal(ps.eps, false)}, ${I("t")} = ${nf(ps.t)}` : `${I("n")} = ${ps.n}, ${I("σ")} = ${MSV.fmtVal(ps.sigma, false)}`;
+        tip(e, { title: `${where}, ${I("k")} = ${p.k}${p.k === 0 ? " (empty)" : p.k === km ? " (complete)" : ""}`,
+          rows: [[s.model === 1 ? "Trials an agent sees" : "Trials of each treatment an agent sees", nf(p.m)], [s.model === 1 ? `2${I("ε")}√${I("m")}` : `2${I("σ")}√${I("m")}`, p.x < 0.1 ? p.x.toPrecision(2) : p.x.toFixed(2)],
+                 ["Chance of being data-lucky", f3(p.q)], [`Var(${I("J")}) = social + modal`, `${f3(p.V)} = ${f3(p.SV)} + ${f3(p.MV)}`], ["No one data-lucky", pct(p.z) + " of runs"]],
+          hint: p.a === sa && p.b === sb ? "" : "Click to show this setting." });
+      });
+      el.addEventListener("mouseleave", hideTip);
+    });
+    const sel = pts.filter(p => p.a === sa && p.b === sb);
+    const segName = { q: "data-lucky", c: "data-unlucky while someone else in the run is data-lucky", z: "in runs where no agent is data-lucky" };
+    f.querySelectorAll("[data-seg]").forEach(el => {
+      const [k, t] = el.dataset.seg.split(","), p = sel.find(x => x.k === +k), val = t === "q" ? p.q : t === "z" ? p.z : 1 - p.q - p.z;
+      el.addEventListener("mousemove", e => tip(e, { title: `${I("k")} = ${k}: ${pct(val)} of agents`, note: `Share of agents ${segName[t]}.${t === "c" ? " Connecting removes this band: in the complete network, everyone in a run agrees." : ""}` }));
       el.addEventListener("mouseleave", hideTip);
     });
     $("side").innerHTML = "";
-    const km = ex.ks.length - 1;
-    $("tables").innerHTML = `<table><thead><tr><th>Cell</th><th>${MSV.PARAMS[rk].sym}</th><th>${MSV.PARAMS[ck].sym}</th><th>Data-lucky, k = 0</th><th>Data-lucky, k = ${km}</th><th>Social, k = 0</th><th>Modal, k = ${km}</th><th>No one, k = ${km}</th><th>Everyone, k = ${km}</th></tr></thead><tbody>` +
-      ri.flatMap((r, a) => ci.map((c, b) => { const x = sumAt(v.mech, r, c), p = x[0], q = x[km];
-        return `<tr data-cell="${r},${c}" class="${r === v.row && c === v.col ? "hl" : ""}"><td>(${a + 1},${b + 1})</td><td>${MSV.fmtVal(s[rk][r], false)}</td><td>${MSV.fmtVal(s[ck][c], false)}</td><td>${f3(p.q)}</td><td>${f3(q.q)}</td><td>${f3(p.SV)}</td><td>${f3(q.MV)}</td><td>${pct(q.pNone)}</td><td>${pct(q.pAll)}</td></tr>`; })).join("") + `</tbody></table>`;
-    $("tables").querySelectorAll("tr[data-cell]").forEach(tr => tr.onclick = () => { const [r, c] = tr.dataset.cell.split(",").map(Number); Object.assign(v, { row: r, col: c }); prepZoom("sorted"); v.level = "sorted"; S.shown = null; render(); });
+  }
+
+  // The lines of constant epsilon*sqrt(t) on the map: hovering one picks out the settings on it.
+  function wireMapLines(ri, ci) {
+    const f = $("figure"), s = exp().spec, v = V(), levels = [...f.querySelectorAll("[data-level]")].map(el => +el.dataset.level);
+    const near = x => levels.reduce((b, c) => Math.abs(Math.log(x / c)) < Math.abs(Math.log(x / b)) ? c : b, levels[0]);
+    const dotsOn = c => [...f.querySelectorAll("[data-dot]")].filter(d => near(+d.dataset.x) === c);
+    const mark = (c, on) => {
+      f.querySelectorAll(`[data-lvis="${c}"]`).forEach(l => { l.setAttribute("stroke", on ? "#1c2230" : "#7b8290"); l.setAttribute("stroke-width", on ? "1.3" : "0.5"); l.setAttribute("stroke-dasharray", on ? "none" : "3 2"); });
+      dotsOn(c).forEach(d => d.setAttribute("stroke-width", on ? "2.2" : (d.getAttribute("stroke") === "#1c2230" && d.getAttribute("stroke-width") === "2.4" ? "2.4" : "0.8")));
+    };
+    f.querySelectorAll("[data-level]").forEach(el => {
+      const c = +el.dataset.level, on = dotsOn(c);
+      const got = on.map(d => { const [a, b] = d.dataset.dot.split(",").map(Number); return sumAt(v.mech, ri[a], ci[b]); });
+      const range = (xs, fm) => { if (!xs.length) return "none in view"; const lo = Math.min(...xs), hi = Math.max(...xs); return fm(lo) === fm(hi) ? fm(lo) : `${fm(lo)} to ${fm(hi)}`; };
+      el.style.cursor = "help";
+      el.addEventListener("mouseenter", () => mark(c, true));
+      el.addEventListener("mousemove", e => tip(e, { title: `${EST} = ${c < 1 ? c.toPrecision(2) : c.toFixed(1)}`,
+        note: `Every setting on this line gives the community the same situation, whatever its separate ${I("ε")} and ${I("t")}. Dividing ${I("ε")} by √5 and multiplying ${I("t")} by 5 keeps you on it.`,
+        rows: [["Settings in view on it", String(on.length)], [`Δ${I("q")}, measured`, range(got.map(MSV.dqOf), f3)], [`Δ${I("z")}, measured`, range(got.map(MSV.dzOf), f3)],
+               ["Formula: alone → complete", `${f3(Phi(2 * c / Math.sqrt(s.N)))} → ${f3(Phi(2 * c))}`]] }));
+      el.addEventListener("mouseleave", () => { mark(c, false); hideTip(); });
+    });
   }
 
   // On a phone the sorted figure is drawn narrower so its labels stay readable.
@@ -1218,21 +1639,28 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
   function renderSortedSide(sum, sh, tr, rebuild) {
     const v = V(), km = sum.length - 1, k = v.focusK === null ? km : v.focusK, x = sum[k], N = exp().spec.N;
     if (rebuild || !$("tiles")) {
-      $("side").innerHTML = `<div class="panel"><h3>Connection level <i>k</i></h3><div class="kpick" id="kpick"></div><div class="tiles" id="tiles"></div>
+      $("side").innerHTML = `<div class="panel"><h3>Connection level <i>k</i></h3><div class="kpick" id="kpick"></div><p class="tilehead" id="tilehead"></p><div class="tiles" id="tiles"></div>
         <div class="hoverpick"><span>Pointing at a run marks</span><div class="seg" id="segHover"><button type="button" data-h="dot">Its point</button><button type="button" data-h="run">The run at every <i>k</i></button></div></div></div>
+        <div class="panel"><h3>What connecting does here</h3><div class="tiles" id="gr"></div></div>
         <div class="panel"><h3>Where the variance goes</h3><div class="key"><span><i style="background:var(--sv)"></i>Social, within runs</span><span><i style="background:var(--mv)"></i>Modal, between runs</span></div>
         <div class="mini" id="miniShare"><h4>Sharing</h4><div></div></div><div class="mini" id="miniTrade"><h4>Trading</h4><div></div></div>
         <p class="note">Bar height is the total variance of judgments. Both charts use the same evidence.</p></div>`;
     }
-    $("kpick").innerHTML = sum.map(r => `<button type="button" data-k="${r.k}" aria-pressed="${r.k === k}" style="border-color:${r.k === k ? "" : MSV.kColor(r.k, km)}">${r.k}</button>`).join("");
+    $("kpick").innerHTML = sum.map(r => { const on = r.k === v.focusK, c = MSV.kColor(r.k, km);
+      return `<button type="button" data-k="${r.k}" aria-pressed="${on}" style="border-color:${c};${on ? `background:${c};color:${r.k / km < 0.7 ? "#fff" : "#1c2230"}` : ""}">${r.k}</button>`; }).join("");
+    $("tilehead").textContent = v.focusK === null ? `Showing k = ${km}, the complete network. Pick a level to see another.` : `Showing k = ${k}.${k === 0 ? " The empty network." : k === km ? " The complete network." : ""}`;
     $("kpick").querySelectorAll("button").forEach(b => {
       b.onclick = () => { v.focusK = +b.dataset.k === v.focusK ? null : +b.dataset.k; renderSortedSide(sumAt(v.mech, v.row, v.col), sh, tr, false); highlightK(v.focusK); };
-      b.onmouseenter = () => highlightK(+b.dataset.k); b.onmouseleave = () => highlightK(v.focusK);
+      b.onmouseenter = () => highlightK(+b.dataset.k); b.onmouseleave = () => { highlightK(v.focusK); hideTip(); };
+      b.onmousemove = e => tip(e, kTip(+b.dataset.k));
     });
     $("tiles").innerHTML = `<div class="tile wide"><b>${x.mean.toFixed(1)} <small style="font-size:0.75rem;font-weight:400">of ${N}</small></b><span>data-lucky on average</span></div>
       <div class="tile"><b>${pct(x.pNone)}</b><span>of runs with no one data-lucky</span></div>
       <div class="tile"><b>${pct(x.pAll)}</b><span>of runs with everyone data-lucky</span></div>
       <div class="tile wide"><b>${f3(x.SV)} + ${f3(x.MV)} = ${f3(x.Var)}</b><span>social + modal = total variance</span></div>`;
+    const kz = sum.length - 1;
+    $("gr").innerHTML = `<div class="tile"><b>${f3(MSV.dqOf(sum))}</b><span>Δ${I("q")}: change in each agent's chance of being data-lucky (${f3(sum[0].q)} → ${f3(sum[kz].q)})</span></div>
+      <div class="tile"><b>${f3(MSV.dzOf(sum))}</b><span>Δ${I("z")}: change in the chance that no agent is data-lucky (${f3(sum[0].pNone)} → ${f3(sum[kz].pNone)})</span></div>`;
     $("segHover").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.h === v.hover)); b.onclick = () => { v.hover = b.dataset.h; renderSortedSide(sumAt(v.mech, v.row, v.col), sh, tr, false); writeHash(); }; });
     $("miniShare").className = "mini" + (v.mech === "share" ? " cur" : ""); $("miniTrade").className = "mini" + (v.mech === "trade" ? " cur" : "");
     drawMiniBars();
@@ -1243,6 +1671,11 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
     const mk = m => S.bars[m].map((b, k) => ({ k, SV: b[0], MV: b[1], Var: b[0] + b[1] }));
     $("miniShare").lastElementChild.innerHTML = MSV.svg.bars(mk("share"), { font: FONT, width: 290, height: 150, ymax: top, key: false });
     $("miniTrade").lastElementChild.innerHTML = MSV.svg.bars(mk("trade"), { font: FONT, width: 290, height: 150, ymax: top, key: false });
+    for (const m of ["share", "trade"]) $(m === "share" ? "miniShare" : "miniTrade").querySelectorAll("rect[data-k]").forEach(el => {
+      el.onmousemove = e => { const k = +el.dataset.k, b = S.bars[m][k];
+        tip(e, { title: `${I("k")} = ${k}, ${m === "share" ? "sharing" : "trading"}`, rows: [["Social, within runs", f3(b[0])], ["Modal, between runs", f3(b[1])], ["Total", f3(b[0] + b[1])]] }); };
+      el.onmouseleave = hideTip;
+    });
   }
   function renderSortedTable(sum) {
     $("tables").innerHTML = `<table><thead><tr><th>k</th><th>Data-lucky</th><th>Social</th><th>Modal</th><th>Total</th><th>No one</th><th>Everyone</th></tr></thead><tbody>` +
@@ -1260,7 +1693,7 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
       const i = Math.max(0, Math.min(R - 1, Math.round((p.x - lay.L) / lay.w * (R - 1)))), y = (lay.T + lay.h - p.y) / lay.h * s.N;
       const sum = sumAt(v.mech, v.row, v.col); let best = 0, bd = Infinity;
       sum.forEach(r => { const d = Math.abs(r.sorted[i] - y); if (d < bd || (d === bd && r.k > best)) { bd = d; best = r.k; } });
-      return { k: best, run: sum[best].order[i] + 1, val: sum[best].sorted[i] };
+      return { k: best, run: sum[best].order[i] + 1, val: sum[best].sorted[i], i };
     };
     const dots = (run0, kh) => {
       if ($("dots")) $("dots").remove();
@@ -1273,7 +1706,11 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
     svg.addEventListener("mousemove", e => {
       const h = locate(e); if (!h) { highlightK(v.focusK); dots(null); hideTip(); return; }
       highlightK(h.k); dots(h.run - 1, h.k);
-      tip(e, `k = ${h.k}: run ${nf(h.run)} has ${h.val} of ${exp().spec.N} data-lucky. Click to open it.`);
+      const sum = sumAt(v.mech, v.row, v.col), km = sum.length - 1, rk = ranks(sum), s = exp().spec;
+      tip(e, { title: `Run ${nf(h.run)} at ${I("k")} = ${h.k}${h.k === 0 || h.k === km ? `, ${kName(h.k, km)}` : ""}`,
+        rows: [["Data-lucky agents", `${h.val} of ${s.N}`], [`Its place at ${I("k")} = ${h.k}`, `${nf(h.i + 1)} of ${nf(s.runs)}`],
+               [`This run at ${I("k")} = 0 to ${km}`, sum.map((x, k) => x.sorted[rk[k][h.run - 1]]).join(", ")]],
+        hint: "Click to open this run." });
     });
     svg.addEventListener("mouseleave", () => { highlightK(v.focusK); dots(null); hideTip(); });
     svg.addEventListener("click", e => {
@@ -1282,6 +1719,7 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
       Object.assign(v, { level: "run", run: h.run }); S.paper = null; hideTip(); render();
     });
     if (S.arrive) { S.arrive = false; const sum = sumAt(v.mech, v.row, v.col); dots(v.run - 1, v.focusK === null ? sum.length - 1 : v.focusK); }
+    svg.querySelectorAll("rect[data-k]").forEach(el => { el.addEventListener("mousemove", e => { e.stopPropagation(); tip(e, kTip(+el.dataset.k)); }); el.addEventListener("mouseleave", hideTip); });
     svg.querySelectorAll("rect[data-k]").forEach(el => { el.style.cursor = "pointer"; el.addEventListener("click", ev => { ev.stopPropagation(); v.focusK = +el.dataset.k === v.focusK ? null : +el.dataset.k; render(); }); });
     highlightK(v.focusK);
   }
@@ -1303,8 +1741,34 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
         <div ${arms ? "" : "hidden"}><div class="sl" style="margin-top:12px"><div class="top"><label for="armsK">Connection level, <i>k</i></label><b>${v.armsK}</b></div><input type="range" id="armsK" min="0" max="${km}" step="1" value="${v.armsK}"><div class="ends"><span>0, private</span><span>${km}, complete</span></div></div>
         <p class="note">Each row is an agent's evidence on every arm at this level. As <i>k</i> rises the rows converge, so the agents' picks converge too, right or wrong.</p></div></div>` : "") +
       (arms ? "" : `<div class="panel"><h3>Each cell shows</h3><div class="opts" id="cellOpts">${CELL_OPTS.map(([m, ex, name]) => `<button type="button" data-c="${m}" title="${name}" aria-label="${name}" aria-pressed="${m === v.cells}">${ex}</button>`).join("")}</div>
-        <p class="note">${s.model === 2 ? "Each cell compares the best variable with its strongest rival in that agent's evidence. " : ""}Auto fits the most the column has room for.</p></div>`) +
+        <p class="note">${s.model === 2 ? "Each cell compares the best treatment with its strongest rival in that agent's evidence. " : ""}Auto fits the most the column has room for.</p></div>`) +
       `<div class="panel"><p class="note" style="margin:0">Press Escape or use Sorted runs to go back up. The sliders keep this run and change only the setting.</p></div>`;
+    const fig = $("figure");
+    fig.querySelectorAll("[data-ak]").forEach(el => {
+      const [i, k] = el.dataset.ak.split(",").map(Number), a = ins[v.mech][k][i], N = s.N;
+      const lo = ((i - k) % N + N) % N + 1, hi = (i + k) % N + 1;
+      const seen = k === 0 ? "its own block" : 2 * k + 1 >= N ? `all ${N} blocks` : `blocks of agents ${lo} to ${hi}`;
+      const rows = s.model === 1
+        ? [["Observes", `${nf(a.n)} trials, ${v.mech === "share" ? seen : `slices of ${seen}`}`], ["Successes", `${nf(a.c)} (${(a.c / a.n).toFixed(3)})`],
+           ["Judgment", a.lucky ? "data-lucky: more than half succeed" : "data-unlucky: half or fewer succeed"]]
+        : [["Observes", `${nf(a.n)} trials of each treatment, ${v.mech === "share" ? seen : `slices of ${seen}`}`], ["Best treatment", `${nf(a.c)} successes`], ["Strongest rival", `${nf(a.rival)} successes`],
+           ["Judgment", a.c === a.rival ? (a.lucky ? "data-lucky: a tie, and the best treatment is listed first" : "data-unlucky: a tie, and a rival is listed first")
+             : a.lucky ? "data-lucky: its pick is the best treatment" : "data-unlucky: its pick is another treatment"]];
+      el.addEventListener("mousemove", e => tip(e, { title: `Agent ${i + 1} at ${I("k")} = ${k}`, rows }));
+      el.addEventListener("mouseleave", hideTip);
+    });
+    if (s.model === 2 && v.runView === "arms") {
+      const A = ins.arms[v.mech][v.armsK], order = ins.rates.map((r, j) => j).sort((x, y) => ins.rates[y] - ins.rates[x]);
+      fig.querySelectorAll("[data-av]").forEach(el => {
+        const [i, vv] = el.dataset.av.split(",").map(Number), c = A.counts[vv * s.N + i];
+        let top = -1, tv = -1;
+        for (let j = 0; j < order.length; j++) { const cc = A.counts[j * s.N + i]; if (cc > top) { top = cc; tv = j; } }
+        el.addEventListener("mousemove", e => tip(e, { title: `Agent ${i + 1}, treatment ranked ${order.indexOf(vv) + 1} by true rate`,
+          rows: [["True rate", ins.rates[vv].toFixed(4)], ["Observed", `${nf(c)} of ${nf(A.n)} (${(c / A.n).toFixed(3)})`],
+                 ["Agent's pick", tv === vv ? (vv === ins.best ? "this one, the best" : "this one, not the best") : "another treatment"]] }));
+        el.addEventListener("mouseleave", hideTip);
+      });
+    }
     $("prevRun").onclick = () => { v.run = Math.max(1, v.run - 1); render(); };
     $("nextRun").onclick = () => { v.run = Math.min(s.runs, v.run + 1); render(); };
     $("randRun").onclick = () => { v.run = 1 + Math.floor(Math.random() * s.runs); render(); };
@@ -1320,7 +1784,42 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
   }
 
   // tooltips
-  function tip(e, text) { const t = $("tip"); t.textContent = text; t.style.left = e.pageX + "px"; t.style.top = e.pageY + "px"; t.style.opacity = 1; }
+  // Tooltips: a title, label-value rows, an optional note, and a hint about what clicking does.
+  function tip(e, c) {
+    const t = $("tip");
+    if (typeof c === "string") c = { title: c };
+    t.innerHTML = (c.title ? `<div class="tt-title">${c.title}</div>` : "") +
+      (c.rows && c.rows.length ? `<dl>${c.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : "") +
+      (c.note ? `<p class="tt-note">${c.note}</p>` : "") + (c.hint ? `<p class="tt-hint">${c.hint}</p>` : "");
+    t.style.opacity = 1;
+    const r = t.getBoundingClientRect(), pad = 14;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    if (x + r.width > innerWidth - 8) x = Math.max(8, e.clientX - pad - r.width);
+    if (y + r.height > innerHeight - 8) y = Math.max(8, e.clientY - pad - r.height);
+    t.style.left = (x + scrollX) + "px"; t.style.top = (y + scrollY) + "px";
+  }
+  const Phi = z => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2),
+    p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+  const I = s => `<i>${s}</i>`, EST = `${I("ε")}√${I("t")}`;
+  const kName = (k, km) => k === 0 ? "the empty network" : k === km ? "the complete network" : `${k} neighbor${k > 1 ? "s" : ""} on each side`;
+  function kTip(k) {
+    const v = V(), s = exp().spec, sum = sumAt(v.mech, v.row, v.col), km = sum.length - 1, x = sum[k];
+    const note = v.mech === "share"
+      ? (k === 0 ? "Each agent sees only its own block of trials." : k === km ? "Every agent sees all of the evidence." : `Each agent sees its own block and those of ${k} neighbor${k > 1 ? "s" : ""} on each side: ${2 * k + 1} of ${s.N} blocks.`)
+      : (k === 0 ? "Each agent sees only its own block of trials." : `Each agent still sees one block's worth of trials, an equal slice from each of the ${Math.min(2 * k + 1, s.N)} blocks in its neighborhood.`);
+    return { title: `${I("k")} = ${k}${k === 0 || k === km ? `, ${kName(k, km)}` : ""}`, note,
+      rows: [["Data-lucky on average", `${x.mean.toFixed(1)} of ${s.N}`], ["No one data-lucky", pct(x.pNone) + " of runs"], ["Social + modal", `${f3(x.SV)} + ${f3(x.MV)} = ${f3(x.Var)}`]],
+      hint: "Click to focus this level." };
+  }
+  function cellTip(r, c) {
+    const s = exp().spec, v = V(), sm = sumAt(v.mech, r, c), km = sm.length - 1, ps = MSV.pointSpec(s, r, c);
+    const title = s.model === 1 ? `${I("ε")} = ${MSV.fmtVal(ps.eps, false)}, ${I("t")} = ${nf(ps.t)} <span class="tt-sub">(${nf(ps.t / s.N)} per agent)</span>`
+                                : `${I("n")} = ${ps.n}, ${I("σ")} = ${MSV.fmtVal(ps.sigma, false)}`;
+    const rows = (s.model === 1 ? [[EST, (ps.eps * Math.sqrt(ps.t)).toFixed(3)]] : []).concat([
+      ["Data-lucky, empty → complete", `${f3(sm[0].q)} → ${f3(sm[km].q)}`], ["No one data-lucky, empty → complete", `${f3(sm[0].pNone)} → ${f3(sm[km].pNone)}`],
+      [`Δ${I("q")}, change in individual success`, f3(MSV.dqOf(sm))], [`Δ${I("z")}, change in unanimous failure`, f3(MSV.dzOf(sm))]]);
+    return { title, rows, hint: "Click to open its sorted runs." };
+  }
   function hideTip() { $("tip").style.opacity = 0; }
 
   // ---------------------------------------------------------------- export and links
@@ -1358,7 +1857,11 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
       for (const mech of MSV.MECHS) ins.ks.forEach(k => ins[mech][k].forEach((a, i) => rows.push([mech, k, i + 1, a.c, a.n, s.model === 2 ? a.rival : "", a.lucky ? 1 : 0].join(","))));
       download(stem() + ".csv", `# seed=${s.seed} run=${v.run} N=${s.N} ${rk}=${s[rk][v.row]} ${ck}=${s[ck][v.col]}\nevidence,k,agent,successes,trials,rival_successes,data_lucky\n${rows.join("\n")}\n`, "text/csv");
     });
+    const mo = document.createElement("label"); mo.className = "motion";
+    mo.innerHTML = `<input type="checkbox" ${reduce ? "" : "checked"}> Animate`;
+    mo.firstChild.onchange = e => { reduce = !e.target.checked; try { localStorage.setItem("msv-motion", reduce ? "off" : "on"); } catch (er) {} };
     const link = add("Copy link", () => navigator.clipboard && navigator.clipboard.writeText(location.href).then(() => { link.textContent = "Link copied"; setTimeout(() => link.textContent = "Copy link", 1500); }));
+    d.appendChild(mo);
   }
   function writeHash() {
     const c = S.cfg[S.model], v = V(), p = new URLSearchParams({ model: S.model, N: c.N, runs: c.runs, seed: c.seed, level: v.level, mech: v.mech, row: v.row, col: v.col, run: v.run, detail: v.detail });
@@ -1366,6 +1869,8 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
     if (S.model === 2) { p.set("view", v.runView); p.set("k", v.armsK); }
     if (v.cells !== "auto") p.set("cells", v.cells);
     if (v.hover !== "run") p.set("hover", v.hover);
+    if (v.shade !== "none") p.set("shade", v.shade);
+    if (v.gridView !== "cells") p.set("gv", v.gridView);
     history.replaceState(null, "", "#" + p.toString());
   }
   function readHash() {
@@ -1378,7 +1883,7 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
     Object.assign(v, { level: ["grid", "sorted", "run"].includes(p.get("level")) ? p.get("level") : "sorted", mech: p.get("mech") === "trade" ? "trade" : "share",
       row: num("row", 0), col: num("col", 0), run: num("run", 27), detail: ["paper", "medium", "fine"].includes(p.get("detail")) ? p.get("detail") : "paper",
       runView: p.get("view") === "arms" ? "arms" : "k", armsK: num("k", 0),
-      cells: CELL_OPTS.some(o => o[0] === p.get("cells")) ? p.get("cells") : "auto", hover: p.get("hover") === "dot" ? "dot" : "run" });
+      cells: CELL_OPTS.some(o => o[0] === p.get("cells")) ? p.get("cells") : "auto", hover: p.get("hover") === "dot" ? "dot" : "run", shade: (sv => ["dq", "dz", "both", "v0"].includes(sv) ? sv : "none")({ gain: "dq", risk: "dz" }[p.get("shade")] || p.get("shade")), gridView: ["map", "curves"].includes(p.get("gv")) ? p.get("gv") : "cells" });
     return true;
   }
 
@@ -1387,15 +1892,23 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
   $("segLevel").querySelectorAll("button").forEach(b => b.onclick = () => { if (V().level === b.dataset.level) return; prepZoom(b.dataset.level); V().level = b.dataset.level; S.paper = null; S.shown = null; hideTip(); render(); });
   $("segMech").querySelectorAll("button").forEach(b => b.onclick = () => { const v = V(); if (v.mech === b.dataset.mech) return; v.mech = b.dataset.mech; S.paper = null; render(v.level === "sorted"); });
   $("segDetail").querySelectorAll("button").forEach(b => b.onclick = () => { V().detail = b.dataset.detail; render(); });
+  $("segShade").querySelectorAll("button").forEach(b => b.onclick = () => { V().shade = b.dataset.shade; render(); });
+  $("segGridView").querySelectorAll("button").forEach(b => b.onclick = () => morphGrid(b.dataset.gv));
   $("rowSl").oninput = e => { const v = V(); v.row = +e.target.value; S.paper = null; render(v.level === "sorted"); };
   $("colSl").oninput = e => { const v = V(); v.col = +e.target.value; S.paper = null; render(v.level === "sorted"); };
   let seedTimer = 0;
   $("seed").oninput = e => { clearTimeout(seedTimer); seedTimer = setTimeout(() => { const x = Math.round(+e.target.value); if (x >= 0 && x <= 4294967295) { S.cfg[S.model].seed = x; S.paper = null; go(); } }, 450); };
   $("newSeed").onclick = () => { S.cfg[S.model].seed = crypto.getRandomValues(new Uint32Array(1))[0]; S.paper = null; go(); };
-  window.addEventListener("keydown", e => {
-    if (e.key !== "Escape" || !exp()) return;
+  function goUp() {
+    if (!exp()) return;
     const v = V(), to = v.level === "run" ? "sorted" : v.level === "sorted" ? "grid" : null; if (!to) return;
     prepZoom(to); v.level = to; S.shown = null; hideTip(); render();
+  }
+  window.addEventListener("keydown", e => { if (e.key === "Escape") goUp(); });
+  document.addEventListener("click", e => {
+    const v = V(); if (!exp() || v.level !== "sorted" || v.focusK === null) return;
+    if (e.target.closest("button, input, label, a, select, #kpick, [data-k]")) return;
+    v.focusK = null; renderSortedSide(sumAt(v.mech, v.row, v.col), sumAt("share", v.row, v.col), sumAt("trade", v.row, v.col), false); highlightK(null);
   });
 
   let narrow = innerWidth < 640;
@@ -1405,5 +1918,7 @@ onmessage = e => { const { spec, r0, r1 } = e.data;
   go();
 })();
 </script>
+<div id="ver" aria-label="Version" style="position:fixed;right:6px;bottom:4px;font:10px/1 system-ui,sans-serif;color:#9aa1ab;opacity:.6;pointer-events:none"></div>
+<script>try{document.getElementById("ver").textContent="v"+MSV.version}catch(e){}</script>
 </body>
 </html>
